@@ -1,0 +1,66 @@
+﻿# Dados de IA
+*.gguf
+*.safetensors
+*.onnx
+
+# Imagens e firmwares
+*.iso
+*.img
+*.rom
+*.bin
+*.vmdk
+*.qcow2
+
+# Arquivos compactados
+*.zip
+*.7z
+*.rar
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+config.local.*
+
+# Arquivos temporarios
+tmp/
+temp/
+build/
+dist/
+logs/
+
+# Configuracoes locais do Codex
+.codex/
+.codex-ghidra/
+codex-home/
+
+# Projetos e caches Ghidra
+*.gpr
+*.rep/
+*.lock
+*.lock~
+*.gpr.bak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Dados de laboratorio
+amostras/
+modelos/
+notepad_teste.exe
+
+# Evidencias anteriores (revisar antes de publicar)
+ewb-type2-*.json
+ewb-type2-*.md
+ewb_type2_decode.py
+
+# Credenciais e dados locais
+*.token
+*.secret
+credentials.json
+auth.json
+
