@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strings"
+	"time"
 )
 
 // Section describes one section of an executable.
@@ -31,6 +33,7 @@ type Info struct {
 	Imports   []string  `json:"imports,omitempty"`
 	Libraries []string  `json:"libraries,omitempty"`
 	Symbols   int       `json:"symbols"`
+	Timestamp string    `json:"timestamp,omitempty"` // PE compile time (can be forged)
 	Notes     []string  `json:"notes,omitempty"`
 }
 
@@ -55,6 +58,9 @@ func parseELF(f *elf.File) *Info {
 	}
 	in.Kind = map[elf.Type]string{elf.ET_EXEC: "executable", elf.ET_DYN: "shared/PIE", elf.ET_REL: "relocatable", elf.ET_CORE: "core"}[f.Type]
 	for _, s := range f.Sections {
+		if s.Type == elf.SHT_NULL {
+			continue
+		}
 		fl := ""
 		if s.Flags&elf.SHF_ALLOC != 0 {
 			fl += "A"
@@ -121,19 +127,40 @@ func parsePE(f *pe.File) *Info {
 			in.Notes = append(in.Notes, fmt.Sprintf("section %s is readable, writable and executable", s.Name))
 		}
 	}
-	in.Libraries, _ = f.ImportedLibraries()
+	// debug/pe returns imports as "function:dll" and does not list libraries.
 	if syms, err := f.ImportedSymbols(); err == nil {
-		in.Imports = syms
+		libs := map[string]bool{}
+		for _, e := range syms {
+			name, dll := e, ""
+			if k := strings.LastIndexByte(e, ':'); k >= 0 {
+				name, dll = e[:k], strings.ToLower(e[k+1:])
+			}
+			in.Imports = append(in.Imports, name)
+			if dll != "" {
+				libs[dll] = true
+			}
+		}
 		sort.Strings(in.Imports)
+		for l := range libs {
+			in.Libraries = append(in.Libraries, l)
+		}
+		sort.Strings(in.Libraries)
 	}
 	in.Symbols = len(f.Symbols)
-	in.Stripped = in.Symbols == 0
+	if f.TimeDateStamp != 0 {
+		in.Timestamp = time.Unix(int64(f.TimeDateStamp), 0).UTC().Format(time.RFC3339)
+	}
 	return in
 }
 
-// SuspiciousImports lists imports commonly abused by malware/injectors.
+// SuspiciousImports lists APIs commonly abused by malware/injectors. Each is
+// only an indicator: plenty of benign programs use them too.
 var SuspiciousImports = []string{
-	"VirtualAlloc", "VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread",
-	"SetWindowsHookEx", "LoadLibrary", "GetProcAddress", "IsDebuggerPresent",
+	"VirtualAlloc", "VirtualAllocEx", "VirtualProtect", "VirtualProtectEx", "WriteProcessMemory", "ReadProcessMemory",
+	"CreateRemoteThread", "SetThreadContext", "QueueUserAPC", "NtUnmapViewOfSection", "OpenProcess",
+	"SetWindowsHookExA", "SetWindowsHookExW", "LoadLibraryA", "LoadLibraryW", "GetProcAddress", "IsDebuggerPresent",
+	"CreateProcessA", "CreateProcessW", "WinExec", "ShellExecuteA", "ShellExecuteW",
+	"URLDownloadToFileA", "URLDownloadToFileW", "InternetOpenA", "InternetOpenW", "InternetReadFile", "WSAStartup",
+	"RegSetValueExA", "RegSetValueExW", "AdjustTokenPrivileges", "CryptEncrypt",
 	"ptrace", "dlopen", "mprotect", "execve", "system", "popen",
 }

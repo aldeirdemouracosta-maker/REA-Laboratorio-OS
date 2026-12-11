@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
@@ -138,16 +137,13 @@ func binaryFindings(bi *binfmt.Info) []report.Finding {
 	have := map[string]bool{}
 	for _, i := range bi.Imports {
 		have[i] = true
-		if k := strings.LastIndexByte(i, ':'); k >= 0 { // PE "dll:func" style
-			have[i[k+1:]] = true
-		}
 	}
 	for _, s := range binfmt.SuspiciousImports {
 		if have[s] {
 			out = append(out, report.Finding{Severity: "info", Message: "uses potentially sensitive API: " + s})
 		}
 	}
-	if bi.Stripped {
+	if bi.Format == "ELF" && bi.Stripped { // PE rarely carries COFF symbols; not a signal
 		out = append(out, report.Finding{Severity: "info", Message: "no symbol table (stripped)"})
 	}
 	return out

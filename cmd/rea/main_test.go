@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -150,5 +151,32 @@ func TestChatToolOutsideRootDenied(t *testing.T) {
 	chatCmd([]string{"-backend", "ollama", "-url", srv.URL, "-root", root}, strings.NewReader("faça\n/sair\n"), &out, &errb)
 	if !strings.Contains(second, "outside the allowed roots") {
 		t.Fatalf("escape not blocked: %q", second)
+	}
+}
+
+func TestSuspiciousImportsOnPE(t *testing.T) {
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("no go")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\nfunc main(){println(1)}\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\ngo 1.21\n"), 0o644)
+	cmd := exec.Command(goBin, "build", "-o", "x.exe", ".")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Skipf("%v %s", err, out)
+	}
+	var out, errb bytes.Buffer
+	if code := run([]string{"analyze", "-format", "json", filepath.Join(dir, "x.exe")}, &out, &errb); code != 0 {
+		t.Fatal(errb.String())
+	}
+	s := out.String()
+	if !strings.Contains(s, "sensitive API: GetProcAddress") {
+		t.Fatalf("PE import indicator missing")
+	}
+	if strings.Contains(s, "no symbol table") {
+		t.Fatal("stripped finding must not apply to PE")
 	}
 }
