@@ -18,3 +18,23 @@ jobs:
         with:
           name: rea-laboratorio-os-iso
           path: out/*
+  boot-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rea-laboratorio-os-iso
+          path: out
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 xorriso
+      - name: Boot headless (serial console)
+        run: |
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+          LOG=$PWD/serial.log TIMEOUT=1500 iso/test-boot.sh out/*.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-serial-log
+          path: serial.log
