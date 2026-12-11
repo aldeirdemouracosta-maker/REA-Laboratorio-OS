@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/llm"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -83,5 +84,71 @@ func TestChatWithFakeOllama(t *testing.T) {
 	code := chatCmd([]string{"-backend", "ollama", "-url", srv.URL, p}, strings.NewReader("/sair\n"), &out, &errb)
 	if code != 0 || !strings.Contains(out.String(), "triagem ok") {
 		t.Fatalf("%d %q %q", code, out.String(), errb.String())
+	}
+}
+
+func TestChatToolLoop(t *testing.T) {
+	var reqs []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/tags" {
+			fmt.Fprint(w, `{"models":[{"name":"m"}]}`)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		reqs = append(reqs, string(body))
+		if !strings.Contains(string(body), "resultado_ferramenta nome=") {
+			// first turn: ask for the hash tool on the sample, then try to escape the root
+			fmt.Fprintln(w, `{"message":{"content":"<tool>{\"name\":\"rea_hash\",\"args\":{\"path\":\"`+strings.ReplaceAll(sample, `\`, `\\`)+`\"}}</tool>"},"done":true}`)
+			return
+		}
+		fmt.Fprintln(w, `{"message":{"content":"concluído"},"done":true}`)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	sample = filepath.Join(dir, "s.bin")
+	os.WriteFile(sample, []byte("abc"), 0o644)
+	var out, errb bytes.Buffer
+	code := chatCmd([]string{"-backend", "ollama", "-url", srv.URL, sample}, strings.NewReader("/sair\n"), &out, &errb)
+	if code != 0 || !strings.Contains(out.String(), "concluído") {
+		t.Fatalf("%d %q %q", code, out.String(), errb.String())
+	}
+	if len(reqs) != 2 || !strings.Contains(reqs[1], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
+		t.Fatalf("tool result not fed back: %v", reqs)
+	}
+}
+
+var sample string
+
+func TestParseToolCall(t *testing.T) {
+	if c := llm.ParseToolCall("x <tool>{\"name\":\"rea_hash\",\"args\":{\"path\":\"/a\"}}</tool>"); c == nil || c.Name != "rea_hash" {
+		t.Fatal(c)
+	}
+	if llm.ParseToolCall("sem ferramenta") != nil || llm.ParseToolCall("<tool>{lixo}</tool>") != nil {
+		t.Fatal("false positive")
+	}
+}
+
+func TestChatToolOutsideRootDenied(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(other, "x"), []byte("y"), 0o644)
+	var second string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/tags" {
+			fmt.Fprint(w, `{"models":[{"name":"m"}]}`)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(body), "resultado_ferramenta nome=") {
+			second = string(body)
+			fmt.Fprintln(w, `{"message":{"content":"ok"},"done":true}`)
+			return
+		}
+		fmt.Fprintln(w, `{"message":{"content":"<tool>{\"name\":\"rea_hash\",\"args\":{\"path\":\"`+filepath.Join(other, "x")+`\"}}</tool>"},"done":true}`)
+	}))
+	defer srv.Close()
+	var out, errb bytes.Buffer
+	chatCmd([]string{"-backend", "ollama", "-url", srv.URL, "-root", root}, strings.NewReader("faça\n/sair\n"), &out, &errb)
+	if !strings.Contains(second, "outside the allowed roots") {
+		t.Fatalf("escape not blocked: %q", second)
 	}
 }

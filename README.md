@@ -77,3 +77,21 @@ LM Studio `:1234` (API compatível com OpenAI). Por segurança só aceita
 servidores locais (loopback); use `-allow-remote` para liberar outro host.
 O relatório vai ao modelo marcado como dado não confiável, para reduzir
 prompt injection vinda da própria amostra.
+
+### Ferramentas no chat
+
+O `rea chat` deixa o modelo local pedir `rea_hash`, `rea_analyze` e `rea_ghidra`
+(protocolo em texto `<tool>{...}</tool>`, funciona com qualquer modelo). As
+ferramentas são as mesmas do servidor MCP e só enxergam a pasta da amostra
+(ou os `-root` informados). `rea_ghidra` pede confirmação (`-yes` libera);
+`-no-tools` desativa tudo. Máximo de 6 chamadas por pergunta; resultados são
+enviados ao modelo como dado não confiável.
+
+## Claude Code: agentes, skills e plugin
+
+`plugin/rea-lab` traz agentes (`re-triager`, `apk-analyst`, `firmware-analyst`,
+`binary-analyst`, `report-writer`), skills (`rea-safety`, `rea-triage`,
+`rea-apk`, `rea-firmware`, `rea-report`) e comandos (`/rea-lab:triage`,
+`/rea-lab:report`). O marketplace está em `.claude-plugin/` e o MCP em
+`.mcp.json`. Instale o binário no PATH (`go install ./cmd/rea`) e use
+`/plugin marketplace add .` seguido de `/plugin install rea-lab@rea-laboratorio`.

@@ -132,3 +132,17 @@ func (s *Server) handle(req request) *response {
 	}
 	return fail(-32601, "method not found: "+req.Method)
 }
+
+// Tools returns the registered tools.
+func (s *Server) Tools() []Tool { return s.tools }
+
+// Call runs a tool by name, outside of any JSON-RPC session (used by REA Chat
+// so the local LLM and MCP clients share the same guarded handlers).
+func (s *Server) Call(name string, args json.RawMessage) (string, error) {
+	for _, t := range s.tools {
+		if t.Name == name {
+			return t.Handler(args)
+		}
+	}
+	return "", fmt.Errorf("unknown tool %q", name)
+}
