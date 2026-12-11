@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/extract"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/ghidra"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/netinvest"
@@ -118,6 +119,50 @@ func NewREAServer(roots []string) *Server {
 				return "", err
 			}
 			b, _ := json.MarshalIndent(info, "", "  ")
+			return string(b), nil
+		},
+	})
+	s.Register(Tool{
+		Name:        "rea_extract",
+		Description: "Safely unpack a ZIP/tar[.gz]/SquashFS (optionally at a byte offset inside a firmware image) into <root>/extracted/<hash>. Never creates symlinks/devices/setuid, files are read-only and hashed, size limits apply. Returns the manifest. Requires user approval.",
+		Schema:      fileSchema(map[string]any{"offset": map[string]any{"type": "integer", "description": "byte offset of the filesystem inside the file (default 0)"}}),
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct {
+				Path   string
+				Offset int64
+			}
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			p, err := guard(a.Path)
+			if err != nil {
+				return "", err
+			}
+			base := os.TempDir()
+			if len(roots) > 0 {
+				base = roots[0]
+			}
+			f, err := os.Open(p)
+			if err != nil {
+				return "", err
+			}
+			d, _, err := hashing.Compute(f)
+			f.Close()
+			if err != nil {
+				return "", err
+			}
+			dest := filepath.Join(base, "extracted", fmt.Sprintf("%s-%x", d.SHA256[:16], a.Offset))
+			res, err := extract.Extract(context.Background(), p, extract.Options{Dest: dest, Offset: a.Offset})
+			if res == nil {
+				return "", err
+			}
+			if len(res.Entries) > 200 {
+				res.Entries = res.Entries[:200]
+			}
+			b, _ := json.MarshalIndent(res, "", "  ")
+			if err != nil {
+				return string(b), fmt.Errorf("%w\n%s", err, b)
+			}
 			return string(b), nil
 		},
 	})

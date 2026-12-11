@@ -174,3 +174,20 @@ regex `/…/`, e condições com `and/or/not`, comparações, `filesize` (KB/MB)
 `uint8/16/32[be](off)`, `any/all/N of them|($a*, $b)`. Não suportado: módulos (`pe`, `math`), `import`,
 alternativas em hex, `for … of`. As regras embutidas são **indicadores de comportamento**, não assinaturas de famílias,
 e foram ajustadas contra ~1500 arquivos reais do sistema para reduzir falsos positivos; todo acerto exige revisão humana.
+
+## Extração segura (`rea extract`)
+
+```bash
+rea extract [-o destino] [-offset 0x10000] [-format auto|zip|tar|squashfs] <arquivo>
+```
+
+Desempacota ZIP, tar/tar.gz (nativo, Go) e SquashFS (via `unsquashfs`, dentro de `unshare -rn` quando disponível) numa pasta isolada, por padrão `./extracted/<hash>-<offset>`.
+
+- Bloqueia path traversal, caminhos absolutos e nomes duplicados.
+- Nunca cria symlinks, hardlinks, dispositivos ou setuid; os destinos de links só são registrados no manifesto.
+- Arquivos saem somente leitura (0400) com SHA-256 no manifesto.
+- Limites de arquivos, tamanho total e tamanho por arquivo. Ao estourar, devolve resultado parcial marcado como truncado.
+- O original nunca é alterado. Nada extraído é executado.
+- Ferramenta MCP `rea_extract` (exige confirmação no chat/agente).
+
+Limitações: UBI/JFFS2/CramFS ainda não são extraídos. SquashFS real depende de `squashfs-tools` e foi testado só com runner simulado.

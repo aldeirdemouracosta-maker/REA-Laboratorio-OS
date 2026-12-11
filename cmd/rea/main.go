@@ -24,6 +24,7 @@ const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
 Uso:
   rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
   rea hash <arquivo>
+  rea extract [-o dir] [-offset N] [-format auto|zip|tar|squashfs] <arquivo>   (extração isolada e segura)
   rea rules list|check <arquivo.yar>...   (regras YARA: lista as embutidas / valida regras suas)
   rea ghidra <arquivo>        (requer GHIDRA_HOME; saída JSON)
   rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
@@ -88,6 +89,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
 		return 0
+	case "extract":
+		return extractCmd(args[1:], stdout, stderr)
 	case "rules":
 		return rulesCmd(args[1:], stdout, stderr)
 	case "url":
