@@ -72,7 +72,7 @@
         <button type="submit">Enviar</button>
       </form>
     </div>
-    <div class="actions"><button id="exportMd" class="ghost" disabled>Exportar relatório (.md)</button><button id="runGhidra" class="ghost" disabled>Ghidra (lento)</button></div>
+    <div class="actions"><select id="exportFmt" aria-label="Formato do relatório"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option></select><button id="exportMd" class="ghost" disabled>Exportar relatório</button><button id="runGhidra" class="ghost" disabled>Ghidra (lento)</button></div>
   </section>
 </main>
 <script src="app.js"></script>

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -127,4 +128,27 @@ func TestListenLoopbackOnly(t *testing.T) {
 		t.Fatal(err, url)
 	}
 	ln.Close()
+}
+
+func TestExportFormats(t *testing.T) {
+	s, root, h := setup(t)
+	f := filepath.Join(root, "<b>x.bin")
+	os.WriteFile(f, []byte("hello <script>alert(1)</script> world strings here"), 0o644)
+	hdr := map[string]string{"X-REA": "1", "Content-Type": "application/json"}
+	for fmtName, want := range map[string]string{"pdf": "application/pdf", "html": "text/html", "md": "text/markdown"} {
+		w := do(h, "POST", "/api/analyze", "127.0.0.1:1", s, strings.NewReader(`{"path":`+strconv.Quote(f)+`,"format":"`+fmtName+`","lang":"en"}`), hdr)
+		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), want) {
+			t.Fatalf("%s: %d %s %q", fmtName, w.Code, w.Header().Get("Content-Type"), w.Body.String())
+		}
+		if !strings.Contains(w.Header().Get("Content-Disposition"), "attachment") || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatalf("%s: download headers missing", fmtName)
+		}
+		body := w.Body.String()
+		if fmtName == "html" && (strings.Contains(body, "<script") || !strings.Contains(body, "REA Report")) {
+			t.Fatalf("html: %s", body)
+		}
+		if fmtName == "pdf" && !strings.HasPrefix(body, "%PDF-1.4") {
+			t.Fatal("pdf header")
+		}
+	}
 }

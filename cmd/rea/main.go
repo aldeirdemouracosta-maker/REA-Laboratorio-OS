@@ -22,7 +22,7 @@ import (
 const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
 
 Uso:
-  rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
+  rea analyze [-format json|md|html|pdf] [-lang pt|en] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
   rea hash <arquivo>
   rea extract [-o dir] [-offset N] [-format auto|zip|tar|squashfs] <arquivo>   (extração isolada e segura)
   rea rules list|check <arquivo.yar>...   (regras YARA: lista as embutidas / valida regras suas)
@@ -144,7 +144,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 func analyze(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	format := fs.String("format", "md", "formato do relatório: json ou md")
+	format := fs.String("format", "md", "formato do relatório: json, md, html ou pdf")
+	lang := fs.String("lang", "pt", "idioma do relatório: pt ou en")
 	out := fs.String("o", "", "arquivo de saída (padrão: stdout)")
 	def := analyzer.DefaultOptions()
 	var ruleDirs rootList
@@ -154,7 +155,7 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if fs.NArg() != 1 || (*format != "json" && *format != "md") {
+	if fs.NArg() != 1 || (*format != "json" && *format != "md" && *format != "html" && *format != "pdf") || (*lang != "pt" && *lang != "en") {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
@@ -195,10 +196,15 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 		defer f.Close()
 		w = f
 	}
-	if *format == "json" {
+	switch *format {
+	case "json":
 		err = rep.WriteJSON(w)
-	} else {
-		err = rep.WriteMarkdown(w)
+	case "html":
+		err = rep.WriteHTML(w, *lang)
+	case "pdf":
+		err = rep.WritePDF(w, *lang)
+	default:
+		err = rep.WriteMarkdownLang(w, *lang)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, "erro:", err)

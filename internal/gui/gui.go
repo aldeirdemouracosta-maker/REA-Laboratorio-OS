@@ -5,6 +5,7 @@
 package gui
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -29,6 +30,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/netinvest"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/notices"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/report"
 )
 
 //go:embed web
@@ -197,6 +199,7 @@ func (s *Server) samples(w http.ResponseWriter, r *http.Request) {
 type pathReq struct {
 	Path   string `json:"path"`
 	Format string `json:"format"`
+	Lang   string `json:"lang"`
 }
 
 func readReq(r *http.Request, v any) error {
@@ -209,22 +212,51 @@ func (s *Server) analyze(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, 400, err)
 		return
 	}
-	format := "json"
-	if req.Format == "md" {
-		format = "md"
+	switch req.Format {
+	case "md", "html", "pdf":
+		args, _ := json.Marshal(map[string]string{"path": req.Path, "format": "json"})
+		out, err := s.tools.Call("rea_analyze", args)
+		if err != nil {
+			httpErr(w, 400, err)
+			return
+		}
+		var rep report.Report
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			httpErr(w, 500, err)
+			return
+		}
+		lang := "pt"
+		if req.Lang == "en" {
+			lang = "en"
+		}
+		var buf bytes.Buffer
+		var ctype, ext string
+		switch req.Format {
+		case "html":
+			err, ctype, ext = rep.WriteHTML(&buf, lang), "text/html; charset=utf-8", "html"
+		case "pdf":
+			err, ctype, ext = rep.WritePDF(&buf, lang), "application/pdf", "pdf"
+		default:
+			err, ctype, ext = rep.WriteMarkdownLang(&buf, lang), "text/markdown; charset=utf-8", "md"
+		}
+		if err != nil {
+			httpErr(w, 500, err)
+			return
+		}
+		w.Header().Set("Content-Type", ctype)
+		w.Header().Set("Content-Disposition", `attachment; filename="relatorio-rea.`+ext+`"`)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+		w.Write(buf.Bytes())
+		return
 	}
-	args, _ := json.Marshal(map[string]string{"path": req.Path, "format": format})
+	args, _ := json.Marshal(map[string]string{"path": req.Path, "format": "json"})
 	out, err := s.tools.Call("rea_analyze", args)
 	if err != nil {
 		httpErr(w, 400, err)
 		return
 	}
-	if format == "md" {
-		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="relatorio-rea.md"`)
-	} else {
-		w.Header().Set("Content-Type", "application/json")
-	}
+	w.Header().Set("Content-Type", "application/json")
 	io.WriteString(w, out)
 }
 

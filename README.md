@@ -235,3 +235,13 @@ rea update status
 ```
 
 Garantias: assinatura ed25519 obrigatória (sem chave confiável, nada é instalado); versão tem de ser maior que a instalada (recusa downgrade/replay); hash de cada arquivo conferido; só as pastas `rules/`, `bin/`, `docs/` são aceitas (sem `..`, links ou caminhos absolutos); regras `.yar` são validadas antes de instalar; instalação em área temporária e depois `rename`. Nada do pacote é executado. As regras instaladas entram automaticamente via `REA_RULES_DIR`. Binários em `bin/` ficam em `/var/lib/rea/updates/bin` e não substituem `/usr/local/bin/rea` sozinhos. A ISO não traz chave oficial: coloque a sua em `/etc/rea/update.pub`.
+
+## Relatórios em PDF, HTML e Markdown
+
+```bash
+rea analyze -format pdf  -o relatorio.pdf  amostra.bin
+rea analyze -format html -o relatorio.html amostra.bin
+rea analyze -format md   -lang en amostra.bin
+```
+
+Os três formatos são gerados do mesmo modelo de blocos (`internal/report/blocks.go`), então o conteúdo é idêntico. O HTML é autônomo, sem scripts nem recursos externos, tudo escapado e com CSP `default-src 'none'`. O PDF é gerado sem dependências (A4, fontes base-14, texto monoespaçado, sem JavaScript/ações/anexos); caracteres fora do Latin-1 aparecem como `?`. Na interface gráfica, escolha o formato ao lado de "Exportar relatório". Os achados (`findings`) vêm do analisador em inglês e não são traduzidos.

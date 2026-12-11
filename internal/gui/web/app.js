@@ -146,9 +146,10 @@ function render(r) {
 
 $('exportMd').addEventListener('click', async () => {
   if (!current) return;
-  const r = await api('/api/analyze', { path: current.path, format: 'md' });
+  const fmt = $('exportFmt').value;
+  const r = await api('/api/analyze', { path: current.path, format: fmt });
   const url = URL.createObjectURL(await r.blob());
-  const a = h('a', { href: url, download: 'relatorio-' + current.name + '.md' });
+  const a = h('a', { href: url, download: 'relatorio-' + current.name + '.' + fmt });
   document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 });
 $('runGhidra').addEventListener('click', async () => {
