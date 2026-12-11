@@ -1,0 +1,145 @@
+package mcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/ghidra"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+)
+
+// NewREAServer builds the REA MCP server. If roots is non-empty, tools only
+// accept files located inside one of those directories.
+func NewREAServer(roots []string) *Server {
+	s := NewServer("rea-core", analyzer.Version)
+	guard := pathGuard(roots)
+	fileSchema := func(extra map[string]any) map[string]any {
+		props := map[string]any{"path": map[string]any{"type": "string", "description": "Path of the sample file (read-only)"}}
+		for k, v := range extra {
+			props[k] = v
+		}
+		return map[string]any{"type": "object", "properties": props, "required": []string{"path"}}
+	}
+	s.Register(Tool{
+		Name:        "rea_analyze",
+		Description: "Read-only static triage of a file: hashes, type, entropy, strings, ELF/PE structure, ZIP/APK contents, firmware/ISO signatures. Original is never modified.",
+		Schema:      fileSchema(map[string]any{"format": map[string]any{"type": "string", "enum": []string{"md", "json"}, "default": "md"}}),
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct{ Path, Format string }
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			p, err := guard(a.Path)
+			if err != nil {
+				return "", err
+			}
+			rep, err := analyzer.Analyze(p, analyzer.DefaultOptions())
+			if err != nil {
+				return "", err
+			}
+			var b bytes.Buffer
+			if a.Format == "json" {
+				err = rep.WriteJSON(&b)
+			} else {
+				err = rep.WriteMarkdown(&b)
+			}
+			return b.String(), err
+		},
+	})
+	s.Register(Tool{
+		Name:        "rea_hash",
+		Description: "MD5, SHA-1 and SHA-256 of a file.",
+		Schema:      fileSchema(nil),
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct{ Path string }
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			p, err := guard(a.Path)
+			if err != nil {
+				return "", err
+			}
+			f, err := os.Open(p)
+			if err != nil {
+				return "", err
+			}
+			defer f.Close()
+			d, _, err := hashing.Compute(f)
+			if err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("md5 %s\nsha1 %s\nsha256 %s", d.MD5, d.SHA1, d.SHA256), nil
+		},
+	})
+	s.Register(Tool{
+		Name:        "rea_ghidra",
+		Description: "Import a sample into headless Ghidra (read-only, throw-away project) and return functions, imports and strings as JSON. Requires GHIDRA_HOME. Can take minutes.",
+		Schema:      fileSchema(nil),
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct{ Path string }
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			p, err := guard(a.Path)
+			if err != nil {
+				return "", err
+			}
+			c, err := ghidra.New()
+			if err != nil {
+				return "", err
+			}
+			res, log, err := c.Analyze(context.Background(), p)
+			if err != nil {
+				return "", fmt.Errorf("%w\n%s", err, tail(log, 2000))
+			}
+			b, _ := json.MarshalIndent(res, "", "  ")
+			return string(b), nil
+		},
+	})
+	return s
+}
+
+func tail(s string, n int) string {
+	if len(s) > n {
+		return s[len(s)-n:]
+	}
+	return s
+}
+
+// pathGuard returns a function that resolves symlinks and enforces roots.
+func pathGuard(roots []string) func(string) (string, error) {
+	var abs []string
+	for _, r := range roots {
+		if a, err := filepath.EvalSymlinks(r); err == nil {
+			if a, err = filepath.Abs(a); err == nil {
+				abs = append(abs, a)
+			}
+		}
+	}
+	return func(p string) (string, error) {
+		if p == "" {
+			return "", errors.New("path is required")
+		}
+		real, err := filepath.EvalSymlinks(p)
+		if err != nil {
+			return "", err
+		}
+		real, _ = filepath.Abs(real)
+		if len(roots) == 0 {
+			return real, nil
+		}
+		for _, r := range abs {
+			if real == r || strings.HasPrefix(real, r+string(filepath.Separator)) {
+				return real, nil
+			}
+		}
+		return "", fmt.Errorf("path %q is outside the allowed roots", p)
+	}
+}

@@ -2,13 +2,19 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 
+	"context"
+	"strings"
+
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/ghidra"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
 )
 
 const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
@@ -16,6 +22,8 @@ const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
 Uso:
   rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
   rea hash <arquivo>
+  rea ghidra <arquivo>        (requer GHIDRA_HOME; saída JSON)
+  rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea version
 `
 
@@ -47,6 +55,40 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		fmt.Fprintf(stdout, "md5    %s\nsha1   %s\nsha256 %s\n", d.MD5, d.SHA1, d.SHA256)
+		return 0
+	case "ghidra":
+		if len(args) != 2 {
+			fmt.Fprint(stderr, usage)
+			return 2
+		}
+		c, err := ghidra.New()
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
+		res, log, err := c.Analyze(context.Background(), args[1])
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			fmt.Fprintln(stderr, log)
+			return 1
+		}
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(res)
+		return 0
+	case "mcp":
+		fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		var roots rootList
+		fs.Var(&roots, "root", "diretório permitido (repetível)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 2
+		}
+		// stdout carries only protocol messages; logs go to stderr.
+		if err := mcp.NewREAServer(roots).Serve(os.Stdin, stdout); err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
 		return 0
 	case "analyze":
 		return analyze(args[1:], stdout, stderr)
@@ -110,3 +152,8 @@ func same(a, b string) bool {
 	sb, e2 := os.Stat(b)
 	return e1 == nil && e2 == nil && os.SameFile(sa, sb)
 }
+
+type rootList []string
+
+func (r *rootList) String() string     { return strings.Join(*r, ",") }
+func (r *rootList) Set(v string) error { *r = append(*r, v); return nil }

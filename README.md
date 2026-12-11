@@ -44,3 +44,22 @@ Implementado: hashes MD5/SHA-1/SHA-256, identificação por assinatura
 (ELF, PE, ISO, ZIP, firmware etc.), entropia, extração de strings e
 relatório JSON/Markdown. O arquivo é aberto somente leitura e re-hasheado
 ao final para provar que não foi alterado.
+
+## Ghidra e MCP
+
+```bash
+export GHIDRA_HOME=/opt/ghidra
+./rea ghidra amostra.bin          # funções, imports e strings em JSON
+./rea mcp -root /amostras         # servidor MCP (stdio) restrito a /amostras
+```
+
+O Ghidra roda em modo headless, com `-readOnly -deleteProject` e projeto
+temporário. O servidor MCP expõe `rea_analyze`, `rea_hash` e `rea_ghidra`;
+com `-root`, só aceita arquivos dentro dos diretórios indicados (symlinks
+são resolvidos antes da checagem).
+
+Exemplo de configuração em um cliente MCP:
+
+```json
+{"mcpServers": {"rea": {"command": "/caminho/rea", "args": ["mcp", "-root", "/amostras"]}}}
+```
