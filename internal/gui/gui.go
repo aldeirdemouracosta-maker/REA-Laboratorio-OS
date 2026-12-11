@@ -363,6 +363,7 @@ type chatReq struct {
 	Backend     string `json:"backend"`
 	Model       string `json:"model"`
 	AllowGhidra bool   `json:"allow_ghidra"`
+	Lang        string `json:"lang"`
 }
 
 func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
@@ -394,6 +395,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		sess = agent.New(c, s.tools)
+		sess.SetLanguage(req.Lang)
 		if req.Path != "" {
 			a, _ := json.Marshal(map[string]string{"path": req.Path})
 			if _, err := s.tools.Call("rea_hash", a); err != nil { // enforces roots
@@ -448,7 +450,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 }
 
 func (s *Server) notices(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, notices.Build(notices.Gather(r.Context(), s.Roots)))
+	writeJSON(w, 200, notices.BuildLang(notices.Gather(r.Context(), s.Roots), r.URL.Query().Get("lang")))
 }
 
 func (s *Server) urlCheck(w http.ResponseWriter, r *http.Request) {

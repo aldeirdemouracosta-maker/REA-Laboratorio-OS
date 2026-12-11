@@ -30,7 +30,7 @@ Uso:
   rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
   rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
   rea gui [-root dir]... [-addr 127.0.0.1:0] [-no-open]   (interface gráfica local)
-  rea notices [-root dir]      (avisos do sistema: IA, Ghidra, rede, persistência)
+  rea notices [-lang pt|en] [-root dir]      (avisos do sistema: IA, Ghidra, rede, persistência)
   rea url [-fetch] [-quarantine dir] [-insecure] [-allow-private] [-format json|text] <url>
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea keygen <prefixo> | sign <chave.sec> <arquivo> | verify <chave.pub> <arquivo> [arquivo.sig]   (ed25519)
@@ -107,13 +107,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fs.SetOutput(stderr)
 		var roots rootList
 		fs.Var(&roots, "root", "pasta de amostras")
+		nl := fs.String("lang", "pt", "idioma: pt ou en")
 		if err := fs.Parse(args[1:]); err != nil {
 			return 2
 		}
 		if len(roots) == 0 {
 			roots = rootList{"samples"}
 		}
-		fmt.Fprint(stdout, notices.Format(notices.Build(notices.Gather(context.Background(), roots))))
+		fmt.Fprint(stdout, notices.Format(notices.BuildLang(notices.Gather(context.Background(), roots), *nl)))
 		return 0
 	case "gui":
 		return guiCmd(args[1:], stdout, stderr)

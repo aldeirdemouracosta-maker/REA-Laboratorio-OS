@@ -61,3 +61,4 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .notice{background:var(--panel2);border-left:4px solid #6aa9ff;border-radius:6px;padding:10px 12px;margin:8px 0}.notice.warn{border-color:var(--warn)}
 .notice h3{margin:0 0 4px;font-size:15px}.notice p{margin:0 0 6px;color:var(--mut)}.notice pre{margin:4px 0;background:#00000050;padding:6px 8px;border-radius:5px;overflow:auto}
 .notice .x{float:right;background:transparent;color:var(--mut);border:1px solid var(--line);padding:2px 8px}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}

@@ -34,47 +34,48 @@
       </g>
       <g class="bang"><circle cx="186" cy="48" r="17"/><text x="186" y="56" text-anchor="middle">!</text></g>
     </svg>
-    <div id="bubble" class="bubble" role="status">Pronta pra escavar! Escolha uma amostra.</div>
+    <div id="bubble" class="bubble" role="status" data-i="Pronta pra escavar! Escolha uma amostra.">Pronta pra escavar! Escolha uma amostra.</div>
   </div>
-  <div class="title"><h1>REA-Laboratório</h1><p>Engenharia reversa portátil · somente leitura</p></div>
-  <div class="badges"><button id="bell" class="bell" aria-label="Avisos" aria-expanded="false">Avisos <span id="bellN" class="n">0</span></button><span class="badge ok">somente leitura</span><span id="llmBadge" class="badge">IA: verificando…</span></div>
+  <div class="title"><h1>REA-Laboratório</h1><p data-i="Engenharia reversa portátil · somente leitura">Engenharia reversa portátil · somente leitura</p></div>
+  <div class="badges"><select id="lang" aria-label="Language"><option value="pt">Português</option><option value="en">English</option></select><button id="bell" class="bell" data-i-aria-label="Avisos" aria-label="Avisos" aria-expanded="false"><span data-i="Avisos">Avisos</span> <span id="bellN" class="n">0</span></button><span class="badge ok" data-i="somente leitura">somente leitura</span><span id="llmBadge" class="badge" data-i="IA: verificando…">IA: verificando…</span></div>
 </header>
-<div id="noticePanel" class="panel" hidden><h2>Avisos do sistema</h2><div id="noticeList"></div><button id="restore" class="ghost">Mostrar avisos dispensados</button></div>
+<div id="noticePanel" class="panel" hidden><h2 data-i="Avisos do sistema">Avisos do sistema</h2><div id="noticeList"></div><button id="restore" class="ghost" data-i="Mostrar avisos dispensados">Mostrar avisos dispensados</button></div>
 <main>
   <aside>
-    <div id="drop" class="drop" tabindex="0">Solte um arquivo aqui<br><small>(será copiado, o original não muda)</small><input id="file" type="file" hidden></div>
-    <h2>Amostras</h2>
+    <div id="drop" class="drop" tabindex="0"><span data-i="Solte um arquivo aqui">Solte um arquivo aqui</span><br><small data-i="(será copiado, o original não muda)">(será copiado, o original não muda)</small><input id="file" type="file" hidden></div>
+    <h2 data-i="Amostras">Amostras</h2>
     <ul id="samples" class="samples"></ul>
-    <button id="refresh" class="ghost">Atualizar lista</button>
+    <button id="refresh" class="ghost" data-i="Atualizar lista">Atualizar lista</button>
   </aside>
   <section>
-    <div id="sel" class="sel">Nenhuma amostra selecionada</div>
+    <div id="sel" class="sel" data-i="Nenhuma amostra selecionada">Nenhuma amostra selecionada</div>
     <nav id="tabs" class="tabs" role="tablist">
-      <button data-tab="resumo" class="on">Resumo</button>
-      <button data-tab="detalhes">Detalhes</button>
+      <button data-tab="resumo" class="on" data-i="Resumo">Resumo</button>
+      <button data-tab="detalhes" data-i="Detalhes">Detalhes</button>
       <button data-tab="strings">Strings</button>
-      <button data-tab="link">Link</button>
-      <button data-tab="chat">Chat REA</button>
+      <button data-tab="link" data-i="Link">Link</button>
+      <button data-tab="chat" data-i="Chat REA">Chat REA</button>
     </nav>
     <div id="resumo" class="pane on"></div>
     <div id="detalhes" class="pane"></div>
     <div id="strings" class="pane"></div>
     <div id="link" class="pane">
-      <form id="urlForm" class="chatForm"><input id="urlText" autocomplete="off" placeholder="https://… (aceita hxxp://exemplo[.]com)"><button type="submit">Verificar (offline)</button><button type="button" id="urlFetch" class="ghost">Baixar e analisar</button></form>
-      <p class="mut">A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).</p>
+      <form id="urlForm" class="chatForm"><input id="urlText" autocomplete="off" placeholder="https://… (aceita hxxp://exemplo[.]com)" data-i-placeholder="https://… (aceita hxxp://exemplo[.]com)"><button type="submit" data-i="Verificar (offline)">Verificar (offline)</button><button type="button" id="urlFetch" class="ghost" data-i="Baixar e analisar">Baixar e analisar</button></form>
+      <p class="mut" data-i="A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).">A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).</p>
       <div id="urlOut"></div>
     </div>
     <div id="chat" class="pane">
       <div id="log" class="log"></div>
       <form id="chatForm" class="chatForm">
-        <input id="chatText" autocomplete="off" placeholder="Pergunte algo sobre a amostra…">
-        <label class="chk"><input id="allowGhidra" type="checkbox"> permitir Ghidra</label>
-        <button type="submit">Enviar</button>
+        <input id="chatText" autocomplete="off" placeholder="Pergunte algo sobre a amostra…" data-i-placeholder="Pergunte algo sobre a amostra…">
+        <label class="chk"><input id="allowGhidra" type="checkbox"> <span data-i="permitir Ghidra">permitir Ghidra</span></label>
+        <button type="submit" data-i="Enviar">Enviar</button>
       </form>
     </div>
-    <div class="actions"><select id="exportFmt" aria-label="Formato do relatório"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option></select><button id="exportMd" class="ghost" disabled>Exportar relatório</button><button id="runGhidra" class="ghost" disabled>Ghidra (lento)</button></div>
+    <div class="actions"><select id="exportFmt" aria-label="Formato do relatório" data-i-aria-label="Formato do relatório"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option></select><button id="exportMd" class="ghost" disabled data-i="Exportar relatório">Exportar relatório</button><button id="runGhidra" class="ghost" disabled data-i="Ghidra (lento)">Ghidra (lento)</button></div>
   </section>
 </main>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

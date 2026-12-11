@@ -49,6 +49,13 @@ func New(c *llm.Client, tools *mcp.Server) *Session {
 	return &Session{Client: c, Tools: tools, Msgs: []llm.Message{{Role: "system", Content: sys}}}
 }
 
+// SetLanguage tells the model which language to answer in ("pt" or "en").
+func (s *Session) SetLanguage(lang string) {
+	if strings.HasPrefix(strings.ToLower(lang), "en") && len(s.Msgs) > 0 && s.Msgs[0].Role == "system" {
+		s.Msgs[0].Content += "\n\nAlways answer in English."
+	}
+}
+
 // AddReport puts an analysis report in the conversation as untrusted data.
 func (s *Session) AddReport(rep *report.Report) error {
 	rc, err := llm.ReportContext(rep)

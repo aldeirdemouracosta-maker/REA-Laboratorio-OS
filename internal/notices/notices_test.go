@@ -40,3 +40,16 @@ func TestNetCommandsOnlyWithReaNet(t *testing.T) {
 		}
 	}
 }
+
+func TestEnglishNotices(t *testing.T) {
+	st := State{OnLive: true, HasReaNet: true}
+	pt, en := BuildLang(st, "pt"), BuildLang(st, "en")
+	if len(pt) != len(en) || len(en) == 0 {
+		t.Fatal("same notices expected in both languages")
+	}
+	for i := range en {
+		if en[i].ID != pt[i].ID || en[i].Title == pt[i].Title || en[i].Body == pt[i].Body {
+			t.Errorf("%s not translated", en[i].ID)
+		}
+	}
+}

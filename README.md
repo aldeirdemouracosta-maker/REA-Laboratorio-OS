@@ -245,3 +245,7 @@ rea analyze -format md   -lang en amostra.bin
 ```
 
 Os três formatos são gerados do mesmo modelo de blocos (`internal/report/blocks.go`), então o conteúdo é idêntico. O HTML é autônomo, sem scripts nem recursos externos, tudo escapado e com CSP `default-src 'none'`. O PDF é gerado sem dependências (A4, fontes base-14, texto monoespaçado, sem JavaScript/ações/anexos); caracteres fora do Latin-1 aparecem como `?`. Na interface gráfica, escolha o formato ao lado de "Exportar relatório". Os achados (`findings`) vêm do analisador em inglês e não são traduzidos.
+
+## Interface em inglês
+
+A interface gráfica abre no idioma do navegador (pt ou en) e tem um seletor de idioma no topo (a escolha fica no navegador). Também são bilíngues: relatórios (`rea analyze -lang en`), avisos (`rea notices -lang en`) e o idioma das respostas do chat. Os textos em português são a fonte (`internal/gui/web/i18n.js` traz o dicionário inglês). Ainda em português: mensagens de erro da CLI, ajuda (`usage`) e os achados do analisador, que são gerados em inglês.
