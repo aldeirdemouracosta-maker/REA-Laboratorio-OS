@@ -34,3 +34,8 @@ tmux
 curl
 ca-certificates
 jq
+# Interface gráfica (quiosque Wayland)
+cage
+firefox-esr
+fonts-dejavu
+xdg-utils

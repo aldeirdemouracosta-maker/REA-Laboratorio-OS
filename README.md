@@ -122,3 +122,19 @@ Ghidra é opcional e só entra com hash conferido:
 Modelos locais (Ollama/llama.cpp/LM Studio) não vão na ISO; ficam a cargo do usuário.
 `iso/verify.sh` usa o próprio REA Core para checar a ISO (SHA-256, El Torito BIOS+UEFI, híbrida).
 `iso/test-qemu.sh` faz um teste de boot no QEMU.
+
+## Interface gráfica (topeira engenheira)
+
+```bash
+./rea gui -root ./samples        # imprime a URL (com token) e abre o navegador
+```
+
+Servidor local só em loopback, com token aleatório por execução, checagem de
+`Host` (anti DNS-rebinding), cabeçalho anti-CSRF e CSP estrita; todo texto
+vindo da amostra ou do modelo é inserido com `textContent` (sem XSS).
+A página tem: lista/envio de amostras (o arquivo enviado é uma cópia
+somente leitura, nunca sobrescreve), resumo com hashes e entropia, detalhes
+de ELF/PE, ZIP/APK e firmware, strings, exportação `.md`, Ghidra sob
+demanda e o chat REA com ferramentas. A topeira reage ao estado: cavando
+(analisando), alerta (achados) e feliz (concluído).
+Na ISO, o login no tty1 abre tudo em tela cheia (`rea-kiosk`).

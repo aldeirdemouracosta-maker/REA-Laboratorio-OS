@@ -25,6 +25,7 @@ Uso:
   rea ghidra <arquivo>        (requer GHIDRA_HOME; saída JSON)
   rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
   rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
+  rea gui [-root dir]... [-addr 127.0.0.1:0] [-no-open]   (interface gráfica local)
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea version
 `
@@ -82,6 +83,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
 		return 0
+	case "gui":
+		return guiCmd(args[1:], stdout, stderr)
 	case "mcp":
 		fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
 		fs.SetOutput(stderr)

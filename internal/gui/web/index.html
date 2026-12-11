@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REA-Laboratório</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="mascot">
+    <svg id="mole" class="mole idle" viewBox="0 0 220 210" role="img" aria-label="Topeira engenheira">
+      <g class="shake-g">
+        <ellipse cx="110" cy="192" rx="84" ry="13" class="mound"/>
+        <g class="dirt"><circle cx="46" cy="176" r="4"/><circle cx="170" cy="172" r="5"/><circle cx="150" cy="182" r="3"/><circle cx="68" cy="184" r="3"/></g>
+        <ellipse cx="110" cy="146" rx="50" ry="46" class="body"/>
+        <ellipse cx="110" cy="152" rx="28" ry="30" class="belly"/>
+        <circle cx="110" cy="100" r="40" class="head"/>
+        <circle cx="74" cy="82" r="10" class="ear"/><circle cx="146" cy="82" r="10" class="ear"/>
+        <g class="hat">
+          <path d="M66 86 Q110 28 154 86 Z" class="hat-dome"/>
+          <rect x="60" y="84" width="100" height="9" rx="4.5" class="hat-brim"/>
+          <rect x="104" y="46" width="12" height="40" class="hat-ridge"/>
+          <circle cx="110" cy="62" r="8" class="lamp"/>
+        </g>
+        <path d="M70 108 Q110 118 150 108" class="strap"/>
+        <circle cx="90" cy="108" r="13" class="lens"/><circle cx="130" cy="108" r="13" class="lens"/>
+        <circle cx="90" cy="108" r="4" class="eye"/><circle cx="130" cy="108" r="4" class="eye"/>
+        <ellipse cx="110" cy="128" rx="11" ry="8" class="nose"/>
+        <path d="M96 134 Q110 142 124 134" class="mouth"/>
+        <path d="M84 128 L62 124 M84 133 L62 136 M136 128 L158 124 M136 133 L158 136" class="whisker"/>
+        <g class="arm"><ellipse cx="68" cy="160" rx="13" ry="9" class="hand"/><path d="M60 164 L40 186 L50 190 L72 168 Z" class="wrench"/><circle cx="42" cy="188" r="6" class="wrench"/></g>
+        <ellipse cx="152" cy="160" rx="13" ry="9" class="hand"/>
+      </g>
+      <g class="bang"><circle cx="186" cy="48" r="17"/><text x="186" y="56" text-anchor="middle">!</text></g>
+    </svg>
+    <div id="bubble" class="bubble" role="status">Pronta pra escavar! Escolha uma amostra.</div>
+  </div>
+  <div class="title"><h1>REA-Laboratório</h1><p>Engenharia reversa portátil · somente leitura</p></div>
+  <div class="badges"><span class="badge ok">somente leitura</span><span id="llmBadge" class="badge">IA: verificando…</span></div>
+</header>
+<main>
+  <aside>
+    <div id="drop" class="drop" tabindex="0">Solte um arquivo aqui<br><small>(será copiado, o original não muda)</small><input id="file" type="file" hidden></div>
+    <h2>Amostras</h2>
+    <ul id="samples" class="samples"></ul>
+    <button id="refresh" class="ghost">Atualizar lista</button>
+  </aside>
+  <section>
+    <div id="sel" class="sel">Nenhuma amostra selecionada</div>
+    <nav id="tabs" class="tabs" role="tablist">
+      <button data-tab="resumo" class="on">Resumo</button>
+      <button data-tab="detalhes">Detalhes</button>
+      <button data-tab="strings">Strings</button>
+      <button data-tab="chat">Chat REA</button>
+    </nav>
+    <div id="resumo" class="pane on"></div>
+    <div id="detalhes" class="pane"></div>
+    <div id="strings" class="pane"></div>
+    <div id="chat" class="pane">
+      <div id="log" class="log"></div>
+      <form id="chatForm" class="chatForm">
+        <input id="chatText" autocomplete="off" placeholder="Pergunte algo sobre a amostra…">
+        <label class="chk"><input id="allowGhidra" type="checkbox"> permitir Ghidra</label>
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+    <div class="actions"><button id="exportMd" class="ghost" disabled>Exportar relatório (.md)</button><button id="runGhidra" class="ghost" disabled>Ghidra (lento)</button></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

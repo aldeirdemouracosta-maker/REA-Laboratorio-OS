@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/agent"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/llm"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
@@ -103,7 +104,6 @@ func chatCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "erro:", err)
 		return 1
 	}
-	sys := llm.SystemPrompt
 	var srv *mcp.Server
 	if !*noTools {
 		if len(roots) == 0 {
@@ -114,13 +114,8 @@ func chatCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 		}
 		srv = mcp.NewREAServer(roots)
-		var infos []llm.ToolInfo
-		for _, t := range srv.Tools() {
-			infos = append(infos, llm.ToolInfo{Name: t.Name, Description: t.Description, Schema: t.Schema})
-		}
-		sys += llm.ToolPrompt(infos)
 	}
-	msgs := []llm.Message{{Role: "system", Content: sys}}
+	sess := agent.New(c, srv)
 	first := ""
 	if fs.NArg() > 0 {
 		rep, err := analyzer.Analyze(fs.Arg(0), analyzer.DefaultOptions())
@@ -128,12 +123,10 @@ func chatCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "erro:", err)
 			return 1
 		}
-		rc, err := llm.ReportContext(rep)
-		if err != nil {
+		if err := sess.AddReport(rep); err != nil {
 			fmt.Fprintln(stderr, "erro:", err)
 			return 1
 		}
-		msgs = append(msgs, llm.Message{Role: "user", Content: rc})
 		first = "Faça a triagem desta amostra: o que é, riscos e próximos passos de análise."
 	}
 	fmt.Fprintf(stderr, "[REA Chat] %s @ %s — /sair para encerrar\n", c.Kind, c.BaseURL)
@@ -145,42 +138,22 @@ func chatCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s [s/N] ", q)
 		return sc.Scan() && strings.HasPrefix(strings.ToLower(strings.TrimSpace(sc.Text())), "s")
 	}
-	const maxSteps = 6
+	sess.Confirm = func(tool string) bool { return confirm(fmt.Sprintf("Executar %s (lento) nesta amostra?", tool)) }
 	ask := func(text string) bool {
-		msgs = append(msgs, llm.Message{Role: "user", Content: text})
-		for step := 0; step <= maxSteps; step++ {
-			ans, err := c.Chat(ctx, msgs, func(d string) { fmt.Fprint(stdout, d) })
-			fmt.Fprintln(stdout)
-			if err != nil {
-				fmt.Fprintln(stderr, "erro:", err)
-				msgs = msgs[:len(msgs)-1]
-				return false
+		err := sess.Ask(ctx, text, func(e agent.Event) {
+			switch e.Type {
+			case "delta":
+				fmt.Fprint(stdout, e.Text)
+			case "tool":
+				fmt.Fprintf(stderr, "\n[ferramenta] %s %s\n", e.Name, e.Args)
+			case "notice":
+				fmt.Fprintln(stderr, e.Text)
 			}
-			msgs = append(msgs, llm.Message{Role: "assistant", Content: ans})
-			call := llm.ParseToolCall(ans)
-			if call == nil || srv == nil {
-				return true
-			}
-			if step == maxSteps {
-				fmt.Fprintln(stderr, "limite de chamadas de ferramenta atingido")
-				return true
-			}
-			var out string
-			if call.Name == "rea_ghidra" && !confirm("Executar rea_ghidra (lento) nesta amostra?") {
-				out = "erro: o usuário negou a execução desta ferramenta"
-			} else {
-				fmt.Fprintf(stderr, "[ferramenta] %s %s\n", call.Name, call.Args)
-				res, err := srv.Call(call.Name, call.Args)
-				if err != nil {
-					res = "erro: " + err.Error()
-				}
-				out = res
-			}
-			if len(out) > 12000 {
-				out = out[:12000] + "\n...[truncado]"
-			}
-			msgs = append(msgs, llm.Message{Role: "user", Content: fmt.Sprintf(
-				"<resultado_ferramenta nome=%q dados_nao_confiaveis=\"true\">\n%s\n</resultado_ferramenta>", call.Name, out)})
+		})
+		fmt.Fprintln(stdout)
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return false
 		}
 		return true
 	}
