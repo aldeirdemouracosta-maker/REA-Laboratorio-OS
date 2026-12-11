@@ -18,7 +18,8 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/rules"
 )
 
-const Version = "0.1.0"
+// Version is overridden at release time: -ldflags "-X github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer.Version=vX.Y.Z".
+var Version = "0.1.0"
 
 // Options tunes the analysis.
 type Options struct {

@@ -180,3 +180,31 @@ func TestSuspiciousImportsOnPE(t *testing.T) {
 		t.Fatal("stripped finding must not apply to PE")
 	}
 }
+
+func TestSignVerifyCLI(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "pkg.bin")
+	os.WriteFile(f, []byte("conteudo"), 0o644)
+	k := filepath.Join(d, "k")
+	var o, e bytes.Buffer
+	if rc := run([]string{"keygen", k}, &o, &e); rc != 0 {
+		t.Fatal(rc, e.String())
+	}
+	if rc := run([]string{"keygen", k}, &o, &e); rc == 0 {
+		t.Fatal("must not overwrite keys")
+	}
+	if rc := run([]string{"sign", k + ".sec", f}, &o, &e); rc != 0 {
+		t.Fatal(rc, e.String())
+	}
+	if rc := run([]string{"verify", k + ".pub", f}, &o, &e); rc != 0 {
+		t.Fatal(rc, e.String())
+	}
+	os.WriteFile(f, []byte("alterado"), 0o644)
+	if rc := run([]string{"verify", k + ".pub", f}, &o, &e); rc == 0 {
+		t.Fatal("tampered file must fail")
+	}
+	o.Reset()
+	if rc := run([]string{"sbom"}, &o, &e); rc != 0 || !strings.Contains(o.String(), "CycloneDX") {
+		t.Fatal(rc, o.String())
+	}
+}

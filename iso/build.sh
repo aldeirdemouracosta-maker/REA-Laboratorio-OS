@@ -21,7 +21,7 @@ cp -a "$ROOT/iso/config/." "$WORK/config/"
 
 echo ">> compilando REA Core ($VERSION), estático"
 install -d "$WORK/config/includes.chroot/usr/local/bin"
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$WORK/config/includes.chroot/usr/local/bin/rea" ./cmd/rea
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer.Version=$VERSION" -o "$WORK/config/includes.chroot/usr/local/bin/rea" ./cmd/rea
 install -d "$WORK/config/includes.chroot/usr/share/rea"
 cp -a "$ROOT/plugin" "$WORK/config/includes.chroot/usr/share/rea/plugin"
 

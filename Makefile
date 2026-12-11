@@ -1,6 +1,6 @@
 .PHONY: rea test iso iso-docker verify
 rea:
-	CGO_ENABLED=0 go build -trimpath -o rea ./cmd/rea
+	CGO_ENABLED=0 go build -trimpath -ldflags "-X github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer.Version=$(shell git describe --tags --always --dirty 2>/dev/null || echo dev)" -o rea ./cmd/rea
 test:
 	go vet ./... && go test ./...
 iso:            ## precisa de root em Debian/Ubuntu

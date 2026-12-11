@@ -202,3 +202,19 @@ sudo rea-persist --encrypt  # idem, com LUKS (pede senha)
 ```
 
 O script só age no disco da própria mídia live (removível/USB), exige confirmação (`SIM`), não apaga nada existente e nunca mexe em discos internos ou analisados. Reinicie com o parâmetro de boot `persistence`. Requer espaço livre (>= 256 MiB) depois da ISO; grave a ISO com `dd` e deixe o resto do pendrive vazio. Não testado em hardware real.
+
+## Distribuição confiável
+
+- **Versão** embutida: `rea version` (definida por tag, `-X ...analyzer.Version`). Builds estáticos e `-trimpath`.
+- **Release** (`git tag vX.Y.Z && git push --tags`): workflow `release.yml` testa, compila linux/windows/darwin, gera `SHA256SUMS`, SBOM CycloneDX, proveniência de build do GitHub e, se o segredo `REA_SIGNING_KEY` existir, assina `SHA256SUMS` com ed25519.
+- **Assinatura própria** (sem dependências):
+
+```bash
+rea keygen minha-chave                 # gera minha-chave.pub / minha-chave.sec (nunca sobrescreve)
+rea sign minha-chave.sec SHA256SUMS    # cria SHA256SUMS.sig
+rea verify minha-chave.pub SHA256SUMS  # OK ou ASSINATURA INVÁLIDA
+sha256sum -c SHA256SUMS                # confere os binários/ISO
+rea sbom                               # lista de componentes do binário
+```
+
+Confira a impressão digital da chave pública por um canal separado antes de confiar nela. A chave secreta fica offline; o projeto ainda não publicou uma chave oficial.

@@ -1,0 +1,42 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24' }
+      - run: go vet ./... && go test ./...
+      - name: Build (reproducible, static)
+        run: |
+          mkdir -p dist
+          M=github.com/aldeirdemouracosta-maker/rea-laboratorio-os
+          for t in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
+            os=${t%/*}; arch=${t#*/}; ext=; [ $os = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X $M/internal/analyzer.Version=${GITHUB_REF_NAME}" -o dist/rea-${GITHUB_REF_NAME}-$os-$arch$ext ./cmd/rea
+          done
+          CGO_ENABLED=0 go build -trimpath -o /tmp/rea ./cmd/rea
+          /tmp/rea sbom > dist/rea-${GITHUB_REF_NAME}.sbom.cdx.json
+          (cd dist && sha256sum * > SHA256SUMS)
+      - name: Sign with the project key (optional secret REA_SIGNING_KEY)
+        env:
+          KEY: ${{ secrets.REA_SIGNING_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            printf '%s\n' "$KEY" > /tmp/rea.sec; chmod 600 /tmp/rea.sec
+            /tmp/rea sign /tmp/rea.sec dist/SHA256SUMS; rm -f /tmp/rea.sec
+          else
+            echo "REA_SIGNING_KEY ausente: release sem assinatura ed25519 (só proveniência GitHub)"
+          fi
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: 'dist/rea-*' }
+      - uses: softprops/action-gh-release@v2
+        with: { files: 'dist/*', generate_release_notes: true }
