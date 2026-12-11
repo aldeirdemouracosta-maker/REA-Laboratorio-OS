@@ -1,0 +1,111 @@
+// Package analyzer orchestrates read-only analysis of a single file.
+package analyzer
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/entropy"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/report"
+)
+
+const Version = "0.1.0"
+
+// Options tunes the analysis.
+type Options struct {
+	MinString  int // minimum string length
+	MaxStrings int // max strings kept in the report
+}
+
+// DefaultOptions returns sane defaults.
+func DefaultOptions() Options { return Options{MinString: 6, MaxStrings: 200} }
+
+// Analyze opens path strictly read-only and builds a Report. The original
+// file is never written to; it is also re-hashed after analysis to prove it
+// was not modified.
+func Analyze(path string, opt Options) (*report.Report, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s: not a regular file", path)
+	}
+	abs, _ := filepath.Abs(path)
+
+	rep := &report.Report{
+		Tool:        "REA Core",
+		Version:     Version,
+		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
+		File: report.FileInfo{
+			Path: abs, Name: st.Name(), Size: st.Size(),
+			Mode: st.Mode().String(), ModTime: st.ModTime().UTC().Format(time.RFC3339),
+		},
+		ReadOnly: true,
+	}
+
+	sec := func(r *os.File) *sectionReader { return &sectionReader{f: r} }
+
+	if rep.Hashes, _, err = hashing.Compute(sec(f).fresh()); err != nil {
+		return nil, fmt.Errorf("hashing: %w", err)
+	}
+	rep.Type = filetype.Detect(f, st.Size())
+	if rep.Entropy, err = entropy.Shannon(sec(f).fresh()); err != nil {
+		return nil, fmt.Errorf("entropy: %w", err)
+	}
+	rep.Findings = findings(rep)
+
+	strs, total, err := entropy.Strings(sec(f).fresh(), opt.MinString, opt.MaxStrings)
+	if err != nil {
+		return nil, fmt.Errorf("strings: %w", err)
+	}
+	rep.Strings, rep.StringsTotal = strs, total
+
+	// Integrity proof: hash again and compare.
+	after, _, err := hashing.Compute(sec(f).fresh())
+	if err != nil {
+		return nil, fmt.Errorf("verify: %w", err)
+	}
+	rep.IntegrityVerified = after.SHA256 == rep.Hashes.SHA256
+	if !rep.IntegrityVerified {
+		rep.Findings = append(rep.Findings, report.Finding{Severity: "high",
+			Message: "file changed during analysis (hash mismatch)"})
+	}
+	return rep, nil
+}
+
+func findings(r *report.Report) []report.Finding {
+	var out []report.Finding
+	switch {
+	case r.File.Size == 0:
+		out = append(out, report.Finding{Severity: "info", Message: "file is empty"})
+	case r.Entropy > 7.5 && r.Type.Kind != "archive" && r.Type.Kind != "media" && r.Type.Kind != "image":
+		out = append(out, report.Finding{Severity: "medium",
+			Message: fmt.Sprintf("very high entropy (%.2f bits/byte): possibly packed, encrypted or compressed", r.Entropy)})
+	case r.Entropy < 1.0 && r.File.Size > 4096:
+		out = append(out, report.Finding{Severity: "info",
+			Message: fmt.Sprintf("very low entropy (%.2f): mostly padding or repeated data", r.Entropy)})
+	}
+	if r.Type.Kind == "unknown" {
+		out = append(out, report.Finding{Severity: "info", Message: "type not recognised by signature table"})
+	}
+	return out
+}
+
+// sectionReader gives each pass a fresh reader from offset 0.
+type sectionReader struct{ f *os.File }
+
+func (s *sectionReader) fresh() *os.File {
+	_, _ = s.f.Seek(0, 0)
+	return s.f
+}

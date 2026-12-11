@@ -1,0 +1,112 @@
+// Command rea is the REA Core command-line interface.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+)
+
+const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
+
+Uso:
+  rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
+  rea hash <arquivo>
+  rea version
+`
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+	switch args[0] {
+	case "version":
+		fmt.Fprintln(stdout, "rea", analyzer.Version)
+		return 0
+	case "hash":
+		if len(args) != 2 {
+			fmt.Fprint(stderr, usage)
+			return 2
+		}
+		f, err := os.Open(args[1])
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
+		defer f.Close()
+		d, _, err := hashing.Compute(f)
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "md5    %s\nsha1   %s\nsha256 %s\n", d.MD5, d.SHA1, d.SHA256)
+		return 0
+	case "analyze":
+		return analyze(args[1:], stdout, stderr)
+	case "-h", "--help", "help":
+		fmt.Fprint(stdout, usage)
+		return 0
+	}
+	fmt.Fprintf(stderr, "comando desconhecido: %s\n\n%s", args[0], usage)
+	return 2
+}
+
+func analyze(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	format := fs.String("format", "md", "formato do relatório: json ou md")
+	out := fs.String("o", "", "arquivo de saída (padrão: stdout)")
+	def := analyzer.DefaultOptions()
+	minStr := fs.Int("min-string", def.MinString, "tamanho mínimo das strings")
+	maxStr := fs.Int("max-strings", def.MaxStrings, "máximo de strings no relatório")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 || (*format != "json" && *format != "md") {
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+	rep, err := analyzer.Analyze(fs.Arg(0), analyzer.Options{MinString: *minStr, MaxStrings: *maxStr})
+	if err != nil {
+		fmt.Fprintln(stderr, "erro:", err)
+		return 1
+	}
+	w := stdout
+	if *out != "" {
+		// Refuse to overwrite the file under analysis.
+		if same(*out, fs.Arg(0)) {
+			fmt.Fprintln(stderr, "erro: a saída não pode ser o arquivo original")
+			return 1
+		}
+		f, err := os.Create(*out)
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
+		defer f.Close()
+		w = f
+	}
+	if *format == "json" {
+		err = rep.WriteJSON(w)
+	} else {
+		err = rep.WriteMarkdown(w)
+	}
+	if err != nil {
+		fmt.Fprintln(stderr, "erro:", err)
+		return 1
+	}
+	return 0
+}
+
+func same(a, b string) bool {
+	sa, e1 := os.Stat(a)
+	sb, e2 := os.Stat(b)
+	return e1 == nil && e2 == nil && os.SameFile(sa, sb)
+}

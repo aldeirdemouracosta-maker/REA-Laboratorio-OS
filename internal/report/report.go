@@ -1,0 +1,74 @@
+// Package report defines the analysis report and its renderers.
+package report
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+)
+
+type FileInfo struct {
+	Path    string `json:"path"`
+	Name    string `json:"name"`
+	Size    int64  `json:"size"`
+	Mode    string `json:"mode"`
+	ModTime string `json:"mod_time"`
+}
+
+type Finding struct {
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+}
+
+type Report struct {
+	Tool              string          `json:"tool"`
+	Version           string          `json:"version"`
+	GeneratedAt       string          `json:"generated_at"`
+	File              FileInfo        `json:"file"`
+	Hashes            hashing.Digests `json:"hashes"`
+	Type              filetype.Info   `json:"type"`
+	Entropy           float64         `json:"entropy"`
+	Findings          []Finding       `json:"findings"`
+	Strings           []string        `json:"strings,omitempty"`
+	StringsTotal      int             `json:"strings_total"`
+	ReadOnly          bool            `json:"read_only"`
+	IntegrityVerified bool            `json:"integrity_verified"`
+}
+
+// WriteJSON renders the report as indented JSON.
+func (r *Report) WriteJSON(w io.Writer) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(r)
+}
+
+// WriteMarkdown renders a human-readable evidence report.
+func (r *Report) WriteMarkdown(w io.Writer) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Relatório REA — %s\n\n", r.File.Name)
+	fmt.Fprintf(&b, "Gerado por %s %s em %s\n\n", r.Tool, r.Version, r.GeneratedAt)
+	b.WriteString("## Arquivo\n\n")
+	fmt.Fprintf(&b, "- Caminho: `%s`\n- Tamanho: %d bytes\n- Modificado em: %s\n- Tipo: %s (`%s`, categoria %s)\n- Entropia: %.3f bits/byte\n\n",
+		r.File.Path, r.File.Size, r.File.ModTime, r.Type.Name, r.Type.MIME, r.Type.Kind, r.Entropy)
+	b.WriteString("## Hashes\n\n| Algoritmo | Valor |\n|---|---|\n")
+	fmt.Fprintf(&b, "| MD5 | `%s` |\n| SHA-1 | `%s` |\n| SHA-256 | `%s` |\n\n", r.Hashes.MD5, r.Hashes.SHA1, r.Hashes.SHA256)
+	b.WriteString("## Achados\n\n")
+	if len(r.Findings) == 0 {
+		b.WriteString("Nenhum achado.\n\n")
+	}
+	for _, f := range r.Findings {
+		fmt.Fprintf(&b, "- **%s**: %s\n", f.Severity, f.Message)
+	}
+	fmt.Fprintf(&b, "\n## Strings\n\n%d encontradas; mostrando %d.\n\n", r.StringsTotal, len(r.Strings))
+	if len(r.Strings) > 0 {
+		b.WriteString("```\n" + strings.Join(r.Strings, "\n") + "\n```\n\n")
+	}
+	b.WriteString("## Integridade\n\n")
+	fmt.Fprintf(&b, "- Análise somente leitura: %v\n- Hash reverificado após análise: %v\n", r.ReadOnly, r.IntegrityVerified)
+	_, err := io.WriteString(w, b.String())
+	return err
+}

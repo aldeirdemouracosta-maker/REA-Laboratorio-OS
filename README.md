@@ -29,3 +29,18 @@ Arquivos originais devem ser preservados.
 
 Fase inicial de desenvolvimento.
 ISO ainda nao compilada.
+
+## REA Core (CLI)
+
+```bash
+go build -o rea ./cmd/rea
+./rea analyze -format md -o relatorio.md amostra.bin
+./rea analyze -format json amostra.bin
+./rea hash amostra.bin
+go test ./...
+```
+
+Implementado: hashes MD5/SHA-1/SHA-256, identificação por assinatura
+(ELF, PE, ISO, ZIP, firmware etc.), entropia, extração de strings e
+relatório JSON/Markdown. O arquivo é aberto somente leitura e re-hasheado
+ao final para provar que não foi alterado.
