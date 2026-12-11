@@ -146,3 +146,15 @@ Os avisos são calculados no momento, então somem sozinhos quando o problema é
 resolvido: modelos de IA ausentes (não vão na ISO), servidor de IA sem modelo,
 Ghidra não instalado, sessão sem persistência, rede bloqueada por padrão e
 nenhuma amostra ainda. Cada aviso pode ser dispensado (fica salvo no navegador).
+
+## Investigação de links e downloads
+
+```bash
+./rea url 'hxxps://exemplo[.]com/arquivo.pdf.exe'       # offline: nada de rede
+./rea url -fetch https://exemplo.com/x                   # baixa para ./quarantine e analisa
+```
+
+- Análise lexical (offline): `@` na URL, IP numérico/ofuscado, IDN/punycode, encurtadores, extensão dupla; mostra a URL defangada.
+- `-fetch`: proteção SSRF (bloqueia IPs privados/loopback/metadata mesmo após DNS e em cada redirecionamento), sem proxy, sem cookies, limite de tamanho, redirecionamentos registrados, TLS inspecionado, HTML analisado estaticamente (sem executar JS) e o arquivo vai para uma **quarentena somente leitura** com nome = hash.
+- Cruza o tipo declarado pelo servidor com os bytes reais (ex.: “PDF” que é um executável).
+- Ferramentas MCP `rea_url_check` (offline) e `rea_url_fetch` (pede aprovação) e aba **Link** na interface. Na ISO a rede é bloqueada: use `rea-net on` só durante o download.

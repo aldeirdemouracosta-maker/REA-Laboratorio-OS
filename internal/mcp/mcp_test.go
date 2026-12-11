@@ -43,7 +43,7 @@ func TestHandshakeListCall(t *testing.T) {
 		t.Fatalf("got %d responses", len(r))
 	}
 	tools := r[1]["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 3 {
+	if len(tools) != 5 {
 		t.Fatalf("tools: %v", tools)
 	}
 	txt := r[2]["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)

@@ -53,11 +53,17 @@
       <button data-tab="resumo" class="on">Resumo</button>
       <button data-tab="detalhes">Detalhes</button>
       <button data-tab="strings">Strings</button>
+      <button data-tab="link">Link</button>
       <button data-tab="chat">Chat REA</button>
     </nav>
     <div id="resumo" class="pane on"></div>
     <div id="detalhes" class="pane"></div>
     <div id="strings" class="pane"></div>
+    <div id="link" class="pane">
+      <form id="urlForm" class="chatForm"><input id="urlText" autocomplete="off" placeholder="https://… (aceita hxxp://exemplo[.]com)"><button type="submit">Verificar (offline)</button><button type="button" id="urlFetch" class="ghost">Baixar e analisar</button></form>
+      <p class="mut">A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).</p>
+      <div id="urlOut"></div>
+    </div>
     <div id="chat" class="pane">
       <div id="log" class="log"></div>
       <form id="chatForm" class="chatForm">

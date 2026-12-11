@@ -200,6 +200,38 @@ $('chatForm').addEventListener('submit', async (e) => {
   } catch (err) { out.textContent += '\n[erro] ' + err.message; mood('alert', 'O chat falhou.'); sessionId = null; }
 });
 
+// ---------- investigação de links
+function showUrl(res) {
+  const info = res.url, fs = res.findings || [];
+  const rows = [['URL (inofensiva)', h('code', {}, info.defanged || '')], ['Host', info.host]];
+  const out = [h('div', { class: 'card' }, kv(rows))];
+  if (res.chain) {
+    out.push(h('h2', {}, 'Redirecionamentos'), table(['URL', 'HTTP', 'Destino'], res.chain.map((x) => [x.url, String(x.status), x.location || ''])));
+    out.push(kv([['Final', res.final_url], ['Tipo declarado', res.content_type], ['Nome sugerido', res.suggested_filename || ''], ['Quarentena', res.quarantine_file || ''], ['SHA-256', h('code', {}, res.sha256 || '')]]));
+    if (res.tls) out.push(h('h2', {}, 'TLS'), kv([['Assunto', res.tls.subject], ['Emissor', res.tls.issuer], ['Dias restantes', String(res.tls.days_left)], ['Versão', res.tls.tls_version]]));
+    if (res.html) out.push(h('h2', {}, 'Página (estático)'), kv([['Título', res.html.title || ''], ['Formulários', res.html.forms + ' (' + res.html.password_forms + ' com senha)'], ['Scripts', String(res.html.scripts)], ['Iframes', String(res.html.iframes)]]));
+  }
+  out.push(h('h2', {}, 'Achados'), fs.length ? fs.map((f) => h('div', { class: 'f ' + f.severity }, h('b', {}, f.severity + ': '), f.message)) : h('p', { class: 'mut' }, 'Nenhum achado.'));
+  if (res.quarantine_file) {
+    const b = h('button', { class: 'ghost' }, 'Analisar o arquivo baixado');
+    b.addEventListener('click', async () => { await loadSamples(); select({ path: res.quarantine_file, name: res.quarantine_file.split('/').pop(), size: res.size }); });
+    out.push(b);
+  }
+  put($('urlOut'), out);
+  const bad = fs.filter((f) => f.severity === 'high').length;
+  mood(bad ? 'alert' : 'happy', bad ? bad + ' achado(s) grave(s) neste link.' : 'Link verificado.');
+}
+async function runUrl(fetchIt) {
+  const url = $('urlText').value.trim();
+  if (!url) return;
+  if (fetchIt && !confirm('Baixar este link para a quarentena? Isso acessa a internet.')) return;
+  mood('working', fetchIt ? 'Baixando com cuidado…' : 'Examinando o endereço…');
+  try { showUrl(await (await api('/api/url', { url, fetch: fetchIt })).json()); }
+  catch (e) { put($('urlOut'), h('div', { class: 'f high' }, e.message)); mood('alert', 'Não deu: ' + e.message); }
+}
+$('urlForm').addEventListener('submit', (e) => { e.preventDefault(); runUrl(false); });
+$('urlFetch').addEventListener('click', () => runUrl(true));
+
 // ---------- avisos (notificações do sistema)
 const DISMISS_KEY = 'rea.dismissed';
 const dismissed = () => { try { return new Set(JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]')); } catch (_) { return new Set(); } };

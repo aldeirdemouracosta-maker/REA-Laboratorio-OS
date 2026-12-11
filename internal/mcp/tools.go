@@ -13,6 +13,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/ghidra"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/netinvest"
 )
 
 // NewREAServer builds the REA MCP server. If roots is non-empty, tools only
@@ -98,6 +99,47 @@ func NewREAServer(roots []string) *Server {
 			res, log, err := c.Analyze(context.Background(), p)
 			if err != nil {
 				return "", fmt.Errorf("%w\n%s", err, tail(log, 2000))
+			}
+			b, _ := json.MarshalIndent(res, "", "  ")
+			return string(b), nil
+		},
+	})
+	s.Register(Tool{
+		Name:        "rea_url_check",
+		Description: "Offline lexical analysis of a URL (userinfo trick, IP/IDN lookalikes, shorteners, executable extensions). No network access; also returns a defanged version.",
+		Schema:      map[string]any{"type": "object", "properties": map[string]any{"url": map[string]any{"type": "string", "description": "URL, defanged forms like hxxp://a[.]b are accepted"}}, "required": []string{"url"}},
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct{ URL string }
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			info, err := netinvest.CheckURL(a.URL)
+			if err != nil {
+				return "", err
+			}
+			b, _ := json.MarshalIndent(info, "", "  ")
+			return string(b), nil
+		},
+	})
+	quarantine := filepath.Join(os.TempDir(), "rea-quarantine")
+	if len(roots) > 0 {
+		quarantine = filepath.Join(roots[0], "quarantine")
+	}
+	s.Register(Tool{
+		Name:        "rea_url_fetch",
+		Description: "Download a URL into a read-only quarantine (SSRF-guarded, never executed) and analyse redirects, TLS, headers, HTML and the file itself. Needs network access (on the live ISO: rea-net on). Requires user approval.",
+		Schema:      map[string]any{"type": "object", "properties": map[string]any{"url": map[string]any{"type": "string"}}, "required": []string{"url"}},
+		Handler: func(raw json.RawMessage) (string, error) {
+			var a struct{ URL string }
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return "", err
+			}
+			res, err := netinvest.Fetch(context.Background(), a.URL, netinvest.Options{QuarantineDir: quarantine})
+			if err != nil {
+				return "", err
+			}
+			if res.Report != nil && len(res.Report.Strings) > 40 {
+				res.Report.Strings = res.Report.Strings[:40]
 			}
 			b, _ := json.MarshalIndent(res, "", "  ")
 			return string(b), nil

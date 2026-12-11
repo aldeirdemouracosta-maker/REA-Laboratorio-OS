@@ -28,6 +28,7 @@ Uso:
   rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
   rea gui [-root dir]... [-addr 127.0.0.1:0] [-no-open]   (interface gráfica local)
   rea notices [-root dir]      (avisos do sistema: IA, Ghidra, rede, persistência)
+  rea url [-fetch] [-quarantine dir] [-insecure] [-allow-private] [-format json|text] <url>
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea version
 `
@@ -85,6 +86,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
 		return 0
+	case "url":
+		return urlCmd(args[1:], stdout, stderr)
 	case "notices":
 		fs := flag.NewFlagSet("notices", flag.ContinueOnError)
 		fs.SetOutput(stderr)

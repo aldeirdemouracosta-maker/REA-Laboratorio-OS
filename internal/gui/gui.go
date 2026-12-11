@@ -27,6 +27,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/llm"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/netinvest"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/notices"
 )
 
@@ -123,6 +124,7 @@ func (s *Server) Handler() http.Handler {
 	api("/api/llm", s.llmInfo)
 	api("/api/chat", s.chat)
 	api("/api/notices", s.notices)
+	api("/api/url", s.urlCheck)
 	return s.secure(mux)
 }
 
@@ -415,4 +417,35 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 
 func (s *Server) notices(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, notices.Build(notices.Gather(r.Context(), s.Roots)))
+}
+
+func (s *Server) urlCheck(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		URL   string `json:"url"`
+		Fetch bool   `json:"fetch"`
+	}
+	if err := readReq(r, &req); err != nil {
+		httpErr(w, 400, err)
+		return
+	}
+	if !req.Fetch {
+		info, err := netinvest.CheckURL(req.URL)
+		if err != nil {
+			httpErr(w, 400, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"url": info, "findings": info.Findings})
+		return
+	}
+	// The quarantine sits inside the first root so the download shows up in
+	// the samples list. The GUI never allows private addresses or bad TLS.
+	res, err := netinvest.Fetch(r.Context(), req.URL, netinvest.Options{QuarantineDir: filepath.Join(s.Roots[0], "quarantine")})
+	if err != nil {
+		httpErr(w, 400, err)
+		return
+	}
+	if res.Report != nil {
+		res.Report.Strings = nil // keep the response small; open the file for the full report
+	}
+	writeJSON(w, 200, res)
 }

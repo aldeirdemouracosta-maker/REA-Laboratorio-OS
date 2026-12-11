@@ -18,7 +18,7 @@ const (
 )
 
 // Heavy tools need explicit approval before running.
-var Heavy = map[string]bool{"rea_ghidra": true}
+var Heavy = map[string]bool{"rea_ghidra": true, "rea_url_fetch": true}
 
 // Event is emitted while a turn runs.
 type Event struct {
