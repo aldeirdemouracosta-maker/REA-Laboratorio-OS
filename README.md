@@ -249,3 +249,7 @@ Os três formatos são gerados do mesmo modelo de blocos (`internal/report/block
 ## Interface em inglês
 
 A interface gráfica abre no idioma do navegador (pt ou en) e tem um seletor de idioma no topo (a escolha fica no navegador). Também são bilíngues: relatórios (`rea analyze -lang en`), avisos (`rea notices -lang en`) e o idioma das respostas do chat. Os textos em português são a fonte (`internal/gui/web/i18n.js` traz o dicionário inglês). Ainda em português: mensagens de erro da CLI, ajuda (`usage`) e os achados do analisador, que são gerados em inglês.
+
+## Interface: camadas e acessibilidade
+
+A GUI separa tokens/estilo (`css/`), apresentação (`views.js`), comportamento (`actions.js`) e um mapa declarativo de componentes e eventos (`map.js`), sem frameworks e com a CSP intacta. Detalhes, componentes, estados e como integrar um editor visual (ex.: Penpot) em [`docs/UI.md`](docs/UI.md).

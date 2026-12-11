@@ -2,6 +2,7 @@
 // Portuguese is the source language; keys are the Portuguese strings.
 // {0}, {1}… are placeholders. Unknown keys fall back to the Portuguese text.
 const EN = {
+  'Ir para o conteúdo': 'Skip to content', 'Topeira engenheira': 'Engineer mole', 'Seções': 'Sections', 'Análise': 'Analysis',
   'Pronta pra escavar! Escolha uma amostra.': 'Ready to dig! Pick a sample.',
   'Engenharia reversa portátil · somente leitura': 'Portable reverse engineering · read-only',
   'Avisos': 'Notices',

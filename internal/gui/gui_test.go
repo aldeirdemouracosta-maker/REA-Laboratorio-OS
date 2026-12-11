@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -149,6 +150,59 @@ func TestExportFormats(t *testing.T) {
 		}
 		if fmtName == "pdf" && !strings.HasPrefix(body, "%PDF-1.4") {
 			t.Fatal("pdf header")
+		}
+	}
+}
+
+// The UI map must stay consistent with the markup and the actions, and the
+// web assets must keep the CSP promise: no inline script/style, no external
+// resources, no frameworks.
+func TestUIMapAndAssets(t *testing.T) {
+	read := func(p string) string {
+		b, err := webFS.ReadFile("web/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	htmlSrc, mapSrc, actSrc := read("index.html"), read("js/map.js"), read("js/actions.js")
+	for _, m := range regexp.MustCompile(`el: '#([A-Za-z0-9_-]+)'`).FindAllStringSubmatch(mapSrc, -1) {
+		if !strings.Contains(htmlSrc, `id="`+m[1]+`"`) {
+			t.Errorf("map element #%s not in index.html", m[1])
+		}
+	}
+	for _, m := range regexp.MustCompile(`'(#[A-Za-z0-9_-]+)'`).FindAllStringSubmatch(mapSrc, -1) {
+		if !strings.Contains(htmlSrc, `id="`+m[1][1:]+`"`) {
+			t.Errorf("map output %s not in index.html", m[1])
+		}
+	}
+	for _, m := range regexp.MustCompile(`(?:click|change|submit|keydown|dragenter|dragover|dragleave|drop): '([A-Za-z]+)'`).FindAllStringSubmatch(mapSrc, -1) {
+		if !strings.Contains(actSrc, "export function "+m[1]+"(") && !strings.Contains(actSrc, "export async function "+m[1]+"(") {
+			t.Errorf("map action %s not exported by actions.js", m[1])
+		}
+	}
+	if regexp.MustCompile(`(?i)<script(\s[^>]*)?>[^<]`).MatchString(htmlSrc) || regexp.MustCompile(`(?i)\s(style|on[a-z]+)=`).MatchString(htmlSrc) || strings.Contains(htmlSrc, "<style") {
+		t.Error("index.html has inline script/style/event handler")
+	}
+	if regexp.MustCompile(`(?i)(href|src|action)="https?:`).MatchString(htmlSrc) {
+		t.Error("index.html references an external URL")
+	}
+	entries, _ := webFS.ReadDir("web/js")
+	for _, e := range entries {
+		src := regexp.MustCompile(`(?m)^\s*//.*$|\s//\s.*$`).ReplaceAllString(read("js/"+e.Name()), "")
+		if regexp.MustCompile(`(?:fetch|import|src\s*=|href\s*=)\s*\(?\s*['"]https?:`).MatchString(src) {
+			t.Errorf("js/%s loads an external resource", e.Name())
+		}
+		for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "setAttribute('style'"} {
+			if strings.Contains(src, bad) {
+				t.Errorf("js/%s uses %q", e.Name(), bad)
+			}
+		}
+	}
+	css, _ := webFS.ReadDir("web/css")
+	for _, e := range css {
+		if regexp.MustCompile(`url\(\s*['"]?https?:|@import`).MatchString(read("css/" + e.Name())) {
+			t.Errorf("css/%s loads an external resource", e.Name())
 		}
 	}
 }

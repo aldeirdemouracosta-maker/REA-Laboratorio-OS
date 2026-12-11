@@ -1,0 +1,40 @@
+/* Design tokens: the only place with raw values. Edit here (or from a visual
+   editor's export) to restyle the whole interface. */
+:root {
+  color-scheme: dark;
+  /* palette */
+  --c-bg: #1c1712;
+  --c-panel: #2a2219;
+  --c-panel-2: #352b20;
+  --c-ink: #f3e9dc;
+  --c-muted: #b8a88f;
+  --c-accent: #f5c518;
+  --c-accent-ink: #2a2219;
+  --c-ok: #7bd88f;
+  --c-warn: #f0a050;
+  --c-danger: #ff6b6b;
+  --c-info: #6aa9ff;
+  --c-line: #4a3d2e;
+  --c-focus: #8ec5ff;
+  --c-scrim: #00000040;
+  --c-scrim-strong: #00000066;
+  /* spacing, radius, type */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-pill: 99px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 22px;
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  /* layout */
+  --sidebar-w: 280px;
+  --page-pad: 20px;
+  --focus-width: 3px;
+  --motion: .15s;
+  /* mascot */
+  --mole-w: 120px;
+  --mole-h: 116px;
+  --mole-dirt: #6b4a2f; --mole-body: #5a4030; --mole-belly: #8a6a50; --mole-head: #6a4d38;
+  --mole-hat: #f5c518; --mole-hat-dark: #e0a800; --mole-nose: #f2a6b3;
+}
+@media (prefers-contrast: more) {
+  :root { --c-muted: #d8cbb6; --c-line: #8a7660; }
+}

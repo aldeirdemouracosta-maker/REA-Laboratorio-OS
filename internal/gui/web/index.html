@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>REA-Laboratório</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/mascot.css">
 </head>
 <body>
-<header>
+<a class="skip-link" href="#main" data-i="Ir para o conteúdo">Ir para o conteúdo</a>
+<header class="app-header">
   <div class="mascot">
-    <svg id="mole" class="mole idle" viewBox="0 0 220 210" role="img" aria-label="Topeira engenheira">
+    <svg id="mole" class="mole idle" viewBox="0 0 220 210" role="img" aria-label="Topeira engenheira" data-i-aria-label="Topeira engenheira">
       <g class="shake-g">
         <ellipse cx="110" cy="192" rx="84" ry="13" class="mound"/>
         <g class="dirt"><circle cx="46" cy="176" r="4"/><circle cx="170" cy="172" r="5"/><circle cx="150" cy="182" r="3"/><circle cx="68" cy="184" r="3"/></g>
@@ -34,48 +39,66 @@
       </g>
       <g class="bang"><circle cx="186" cy="48" r="17"/><text x="186" y="56" text-anchor="middle">!</text></g>
     </svg>
-    <div id="bubble" class="bubble" role="status" data-i="Pronta pra escavar! Escolha uma amostra.">Pronta pra escavar! Escolha uma amostra.</div>
+    <div id="bubble" class="bubble" role="status" aria-live="polite" data-i="Pronta pra escavar! Escolha uma amostra.">Pronta pra escavar! Escolha uma amostra.</div>
   </div>
-  <div class="title"><h1>REA-Laboratório</h1><p data-i="Engenharia reversa portátil · somente leitura">Engenharia reversa portátil · somente leitura</p></div>
-  <div class="badges"><select id="lang" aria-label="Language"><option value="pt">Português</option><option value="en">English</option></select><button id="bell" class="bell" data-i-aria-label="Avisos" aria-label="Avisos" aria-expanded="false"><span data-i="Avisos">Avisos</span> <span id="bellN" class="n">0</span></button><span class="badge ok" data-i="somente leitura">somente leitura</span><span id="llmBadge" class="badge" data-i="IA: verificando…">IA: verificando…</span></div>
+  <div class="app-title"><h1>REA-Laboratório</h1><p data-i="Engenharia reversa portátil · somente leitura">Engenharia reversa portátil · somente leitura</p></div>
+  <div class="toolbar">
+    <select id="lang" class="field" aria-label="Language"><option value="pt">Português</option><option value="en">English</option></select>
+    <button id="bell" type="button" class="btn btn--quiet bell" aria-expanded="false" aria-controls="noticePanel"><span data-i="Avisos">Avisos</span> <span id="bellN" class="count">0</span></button>
+    <span class="badge badge--ok" data-i="somente leitura">somente leitura</span>
+    <span id="llmBadge" class="badge" data-i="IA: verificando…">IA: verificando…</span>
+  </div>
 </header>
-<div id="noticePanel" class="panel" hidden><h2 data-i="Avisos do sistema">Avisos do sistema</h2><div id="noticeList"></div><button id="restore" class="ghost" data-i="Mostrar avisos dispensados">Mostrar avisos dispensados</button></div>
-<main>
-  <aside>
-    <div id="drop" class="drop" tabindex="0"><span data-i="Solte um arquivo aqui">Solte um arquivo aqui</span><br><small data-i="(será copiado, o original não muda)">(será copiado, o original não muda)</small><input id="file" type="file" hidden></div>
-    <h2 data-i="Amostras">Amostras</h2>
-    <ul id="samples" class="samples"></ul>
-    <button id="refresh" class="ghost" data-i="Atualizar lista">Atualizar lista</button>
+<div id="noticePanel" class="panel" role="region" aria-labelledby="noticeTitle" hidden>
+  <h2 id="noticeTitle" data-i="Avisos do sistema">Avisos do sistema</h2>
+  <div id="noticeList"></div>
+  <button id="restore" type="button" class="btn btn--ghost" data-i="Mostrar avisos dispensados">Mostrar avisos dispensados</button>
+</div>
+<main id="main" class="app-main" tabindex="-1">
+  <aside class="surface" aria-labelledby="samplesTitle">
+    <button id="drop" type="button" class="drop"><span data-i="Solte um arquivo aqui">Solte um arquivo aqui</span><br><small data-i="(será copiado, o original não muda)">(será copiado, o original não muda)</small></button>
+    <input id="file" type="file" hidden>
+    <h2 id="samplesTitle" data-i="Amostras">Amostras</h2>
+    <ul id="samples" class="sample-list"></ul>
+    <button id="refresh" type="button" class="btn btn--ghost" data-i="Atualizar lista">Atualizar lista</button>
   </aside>
-  <section>
-    <div id="sel" class="sel" data-i="Nenhuma amostra selecionada">Nenhuma amostra selecionada</div>
-    <nav id="tabs" class="tabs" role="tablist">
-      <button data-tab="resumo" class="on" data-i="Resumo">Resumo</button>
-      <button data-tab="detalhes" data-i="Detalhes">Detalhes</button>
-      <button data-tab="strings">Strings</button>
-      <button data-tab="link" data-i="Link">Link</button>
-      <button data-tab="chat" data-i="Chat REA">Chat REA</button>
-    </nav>
-    <div id="resumo" class="pane on"></div>
-    <div id="detalhes" class="pane"></div>
-    <div id="strings" class="pane"></div>
-    <div id="link" class="pane">
-      <form id="urlForm" class="chatForm"><input id="urlText" autocomplete="off" placeholder="https://… (aceita hxxp://exemplo[.]com)" data-i-placeholder="https://… (aceita hxxp://exemplo[.]com)"><button type="submit" data-i="Verificar (offline)">Verificar (offline)</button><button type="button" id="urlFetch" class="ghost" data-i="Baixar e analisar">Baixar e analisar</button></form>
+  <section class="surface" aria-label="Análise" data-i-aria-label="Análise">
+    <div id="sel" class="selected-path" data-i="Nenhuma amostra selecionada">Nenhuma amostra selecionada</div>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Seções" data-i-aria-label="Seções">
+      <button type="button" role="tab" class="tab" id="tab-resumo" data-tab="resumo" aria-controls="resumo" aria-selected="true" data-i="Resumo">Resumo</button>
+      <button type="button" role="tab" class="tab" id="tab-detalhes" data-tab="detalhes" aria-controls="detalhes" aria-selected="false" tabindex="-1" data-i="Detalhes">Detalhes</button>
+      <button type="button" role="tab" class="tab" id="tab-strings" data-tab="strings" aria-controls="strings" aria-selected="false" tabindex="-1">Strings</button>
+      <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-controls="link" aria-selected="false" tabindex="-1" data-i="Link">Link</button>
+      <button type="button" role="tab" class="tab" id="tab-chat" data-tab="chat" aria-controls="chat" aria-selected="false" tabindex="-1" data-i="Chat REA">Chat REA</button>
+    </div>
+    <div id="resumo" class="pane" role="tabpanel" aria-labelledby="tab-resumo" tabindex="0"></div>
+    <div id="detalhes" class="pane" role="tabpanel" aria-labelledby="tab-detalhes" tabindex="0" hidden></div>
+    <div id="strings" class="pane" role="tabpanel" aria-labelledby="tab-strings" tabindex="0" hidden></div>
+    <div id="link" class="pane" role="tabpanel" aria-labelledby="tab-link" tabindex="0" hidden>
+      <form id="urlForm" class="form-row">
+        <input id="urlText" type="text" class="field" autocomplete="off" aria-label="URL" placeholder="https://… (aceita hxxp://exemplo[.]com)" data-i-placeholder="https://… (aceita hxxp://exemplo[.]com)">
+        <button type="submit" class="btn" data-i="Verificar (offline)">Verificar (offline)</button>
+        <button type="button" id="urlFetch" class="btn btn--danger" data-i="Baixar e analisar">Baixar e analisar</button>
+      </form>
       <p class="mut" data-i="A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).">A verificação offline não acessa a internet. “Baixar e analisar” guarda o arquivo numa quarentena somente leitura, nunca executa nada e exige rede liberada (rea-net on).</p>
       <div id="urlOut"></div>
     </div>
-    <div id="chat" class="pane">
-      <div id="log" class="log"></div>
-      <form id="chatForm" class="chatForm">
-        <input id="chatText" autocomplete="off" placeholder="Pergunte algo sobre a amostra…" data-i-placeholder="Pergunte algo sobre a amostra…">
-        <label class="chk"><input id="allowGhidra" type="checkbox"> <span data-i="permitir Ghidra">permitir Ghidra</span></label>
-        <button type="submit" data-i="Enviar">Enviar</button>
+    <div id="chat" class="pane" role="tabpanel" aria-labelledby="tab-chat" tabindex="0" hidden>
+      <div id="log" class="log" role="log" aria-live="polite"></div>
+      <form id="chatForm" class="form-row">
+        <input id="chatText" type="text" class="field" autocomplete="off" aria-label="Chat" data-i-aria-label="Chat REA" placeholder="Pergunte algo sobre a amostra…" data-i-placeholder="Pergunte algo sobre a amostra…">
+        <label class="check"><input id="allowGhidra" type="checkbox"> <span data-i="permitir Ghidra">permitir Ghidra</span></label>
+        <button type="submit" class="btn" data-i="Enviar">Enviar</button>
       </form>
     </div>
-    <div class="actions"><select id="exportFmt" aria-label="Formato do relatório" data-i-aria-label="Formato do relatório"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option></select><button id="exportMd" class="ghost" disabled data-i="Exportar relatório">Exportar relatório</button><button id="runGhidra" class="ghost" disabled data-i="Ghidra (lento)">Ghidra (lento)</button></div>
+    <div class="actions">
+      <select id="exportFmt" class="field" aria-label="Formato do relatório" data-i-aria-label="Formato do relatório"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option></select>
+      <button id="exportBtn" type="button" class="btn btn--ghost" disabled data-i="Exportar relatório">Exportar relatório</button>
+      <button id="runGhidra" type="button" class="btn btn--ghost" disabled data-i="Ghidra (lento)">Ghidra (lento)</button>
+    </div>
   </section>
 </main>
-<script src="i18n.js"></script>
-<script src="app.js"></script>
+<script src="js/i18n.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
