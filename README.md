@@ -63,3 +63,17 @@ Exemplo de configuração em um cliente MCP:
 ```json
 {"mcpServers": {"rea": {"command": "/caminho/rea", "args": ["mcp", "-root", "/amostras"]}}}
 ```
+
+## REA Chat (Ollama, llama.cpp, LM Studio)
+
+```bash
+./rea llm detect                       # procura servidores locais
+./rea chat amostra.bin                 # triagem + conversa (backend automático)
+./rea chat -backend lmstudio -model qwen2.5 amostra.bin
+```
+
+Endereços padrão: Ollama `:11434` (API nativa), llama.cpp `:8080` e
+LM Studio `:1234` (API compatível com OpenAI). Por segurança só aceita
+servidores locais (loopback); use `-allow-remote` para liberar outro host.
+O relatório vai ao modelo marcado como dado não confiável, para reduzir
+prompt injection vinda da própria amostra.

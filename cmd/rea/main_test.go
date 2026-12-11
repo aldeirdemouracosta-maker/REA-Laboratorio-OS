@@ -3,6 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,5 +59,29 @@ func TestRefuseOverwriteOriginal(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(p); string(b) != "data" {
 		t.Fatal("original clobbered")
+	}
+}
+
+func TestChatWithFakeOllama(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"m"}]}`)
+		case "/api/chat":
+			body, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(body), "dados_nao_confiaveis") {
+				http.Error(w, "report missing", 400)
+				return
+			}
+			fmt.Fprintln(w, `{"message":{"content":"triagem ok"},"done":true}`)
+		}
+	}))
+	defer srv.Close()
+	p := filepath.Join(t.TempDir(), "s.bin")
+	os.WriteFile(p, []byte("\x7fELFxx"), 0o644)
+	var out, errb bytes.Buffer
+	code := chatCmd([]string{"-backend", "ollama", "-url", srv.URL, p}, strings.NewReader("/sair\n"), &out, &errb)
+	if code != 0 || !strings.Contains(out.String(), "triagem ok") {
+		t.Fatalf("%d %q %q", code, out.String(), errb.String())
 	}
 }

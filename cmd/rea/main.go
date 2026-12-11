@@ -23,6 +23,8 @@ Uso:
   rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
   rea hash <arquivo>
   rea ghidra <arquivo>        (requer GHIDRA_HOME; saída JSON)
+  rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
+  rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea version
 `
@@ -56,6 +58,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stdout, "md5    %s\nsha1   %s\nsha256 %s\n", d.MD5, d.SHA1, d.SHA256)
 		return 0
+	case "llm":
+		return llmCmd(args[1:], stdout, stderr)
+	case "chat":
+		return chatCmd(args[1:], os.Stdin, stdout, stderr)
 	case "ghidra":
 		if len(args) != 2 {
 			fmt.Fprint(stderr, usage)
