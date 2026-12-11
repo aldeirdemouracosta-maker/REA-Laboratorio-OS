@@ -158,3 +158,19 @@ nenhuma amostra ainda. Cada aviso pode ser dispensado (fica salvo no navegador).
 - `-fetch`: proteção SSRF (bloqueia IPs privados/loopback/metadata mesmo após DNS e em cada redirecionamento), sem proxy, sem cookies, limite de tamanho, redirecionamentos registrados, TLS inspecionado, HTML analisado estaticamente (sem executar JS) e o arquivo vai para uma **quarentena somente leitura** com nome = hash.
 - Cruza o tipo declarado pelo servidor com os bytes reais (ex.: “PDF” que é um executável).
 - Ferramentas MCP `rea_url_check` (offline) e `rea_url_fetch` (pede aprovação) e aba **Link** na interface. Na ISO a rede é bloqueada: use `rea-net on` só durante o download.
+
+## Regras YARA
+
+Motor de regras compatível com um subconjunto do YARA, em Go puro, já embutido na análise:
+
+```bash
+./rea rules list                          # regras embutidas
+./rea rules check minhas.yar              # valida regras suas
+./rea analyze -rules ./minhas-regras amostra.bin   # (ou REA_RULES_DIR=dir1:dir2)
+```
+
+Suportado: strings de texto (`nocase`, `wide`, `ascii`, `fullword`), hexadecimais com `??` e saltos `[n-m]`,
+regex `/…/`, e condições com `and/or/not`, comparações, `filesize` (KB/MB), `#contagem`, `$a at N`,
+`uint8/16/32[be](off)`, `any/all/N of them|($a*, $b)`. Não suportado: módulos (`pe`, `math`), `import`,
+alternativas em hex, `for … of`. As regras embutidas são **indicadores de comportamento**, não assinaturas de famílias,
+e foram ajustadas contra ~1500 arquivos reais do sistema para reduzir falsos positivos; todo acerto exige revisão humana.

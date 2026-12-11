@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
@@ -14,14 +15,16 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/firmware"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/report"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/rules"
 )
 
 const Version = "0.1.0"
 
 // Options tunes the analysis.
 type Options struct {
-	MinString  int // minimum string length
-	MaxStrings int // max strings kept in the report
+	Rules      *rules.RuleSet // nil = built-in rules plus $REA_RULES_DIR (colon-separated)
+	MinString  int            // minimum string length
+	MaxStrings int            // max strings kept in the report
 }
 
 // DefaultOptions returns sane defaults.
@@ -89,6 +92,25 @@ func Analyze(path string, opt Options) (*report.Report, error) {
 		return nil, fmt.Errorf("strings: %w", err)
 	}
 	rep.Strings, rep.StringsTotal = strs, total
+
+	rs, rerr := ruleSet(opt)
+	if rerr != nil {
+		rep.Findings = append(rep.Findings, report.Finding{Severity: "medium", Message: "rules not applied: " + rerr.Error()})
+	}
+	if rs != nil {
+		ms, err := rs.Scan(f, st.Size())
+		if err != nil {
+			return nil, fmt.Errorf("rules: %w", err)
+		}
+		rep.Rules = ms
+		for _, m := range ms {
+			msg := "rule " + m.Rule
+			if m.Description != "" {
+				msg += ": " + m.Description
+			}
+			rep.Findings = append(rep.Findings, report.Finding{Severity: m.Severity, Message: msg})
+		}
+	}
 
 	// Integrity proof: hash again and compare.
 	after, _, err := hashing.Compute(sec(f).fresh())
@@ -210,4 +232,38 @@ func firmwareFindings(fi *firmware.Info) []report.Finding {
 		add("medium", fmt.Sprintf("%d high-entropy region(s): compressed or encrypted payload", len(fi.HighEntropy)))
 	}
 	return out
+}
+
+var (
+	defaultRulesOnce sync.Once
+	defaultRules     *rules.RuleSet
+	defaultRulesErr  error
+)
+
+// ruleSet returns the rules to apply. A broken user rules directory never
+// disables the built-in rules: they are returned together with the error.
+func ruleSet(opt Options) (*rules.RuleSet, error) {
+	if opt.Rules != nil {
+		return opt.Rules, nil
+	}
+	defaultRulesOnce.Do(func() {
+		rs, err := rules.Builtin()
+		if err != nil {
+			defaultRulesErr = err
+			return
+		}
+		for _, d := range filepath.SplitList(os.Getenv("REA_RULES_DIR")) {
+			if d == "" {
+				continue
+			}
+			extra, err := rules.LoadDir(d)
+			if err != nil {
+				defaultRulesErr = err
+				continue
+			}
+			rs.Merge(extra)
+		}
+		defaultRules = rs
+	})
+	return defaultRules, defaultRulesErr
 }

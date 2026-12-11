@@ -16,6 +16,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/notices"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/rules"
 )
 
 const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
@@ -23,6 +24,7 @@ const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
 Uso:
   rea analyze [-format json|md] [-o arquivo] [-min-string N] [-max-strings N] <arquivo>
   rea hash <arquivo>
+  rea rules list|check <arquivo.yar>...   (regras YARA: lista as embutidas / valida regras suas)
   rea ghidra <arquivo>        (requer GHIDRA_HOME; saída JSON)
   rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
   rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
@@ -86,6 +88,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
 		return 0
+	case "rules":
+		return rulesCmd(args[1:], stdout, stderr)
 	case "url":
 		return urlCmd(args[1:], stdout, stderr)
 	case "notices":
@@ -133,6 +137,8 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 	format := fs.String("format", "md", "formato do relatório: json ou md")
 	out := fs.String("o", "", "arquivo de saída (padrão: stdout)")
 	def := analyzer.DefaultOptions()
+	var ruleDirs rootList
+	fs.Var(&ruleDirs, "rules", "pasta com regras .yar extras (repetível; também $REA_RULES_DIR)")
 	minStr := fs.Int("min-string", def.MinString, "tamanho mínimo das strings")
 	maxStr := fs.Int("max-strings", def.MaxStrings, "máximo de strings no relatório")
 	if err := fs.Parse(args); err != nil {
@@ -142,7 +148,24 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
-	rep, err := analyzer.Analyze(fs.Arg(0), analyzer.Options{MinString: *minStr, MaxStrings: *maxStr})
+	opts := analyzer.Options{MinString: *minStr, MaxStrings: *maxStr}
+	if len(ruleDirs) > 0 {
+		rs, err := rules.Builtin()
+		if err != nil {
+			fmt.Fprintln(stderr, "erro:", err)
+			return 1
+		}
+		for _, d := range ruleDirs {
+			extra, err := rules.LoadDir(d)
+			if err != nil {
+				fmt.Fprintln(stderr, "erro:", err)
+				return 1
+			}
+			rs.Merge(extra)
+		}
+		opts.Rules = rs
+	}
+	rep, err := analyzer.Analyze(fs.Arg(0), opts)
 	if err != nil {
 		fmt.Fprintln(stderr, "erro:", err)
 		return 1

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
@@ -12,6 +13,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/firmware"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/rules"
 )
 
 type FileInfo struct {
@@ -38,6 +40,7 @@ type Report struct {
 	Binary            *binfmt.Info    `json:"binary,omitempty"`
 	Archive           *archive.Info   `json:"archive,omitempty"`
 	Firmware          *firmware.Info  `json:"firmware,omitempty"`
+	Rules             []rules.Match   `json:"rules,omitempty"`
 	Findings          []Finding       `json:"findings"`
 	Strings           []string        `json:"strings,omitempty"`
 	StringsTotal      int             `json:"strings_total"`
@@ -104,6 +107,20 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		b.WriteString("\n| Offset | Assinatura |\n|---|---|\n")
 		for _, h := range fw.Hits {
 			fmt.Fprintf(&b, "| 0x%x | %s |\n", h.Offset, h.Name)
+		}
+		b.WriteString("\n")
+	}
+	if len(r.Rules) > 0 {
+		b.WriteString("## Regras que casaram\n\n| Regra | Severidade | Descrição | Offsets |\n|---|---|---|---|\n")
+		for _, m := range r.Rules {
+			var offs []string
+			for id, o := range m.Strings {
+				for _, x := range o {
+					offs = append(offs, fmt.Sprintf("$%s@0x%x", id, x))
+				}
+			}
+			sort.Strings(offs)
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", m.Rule, m.Severity, m.Description, strings.Join(offs, " "))
 		}
 		b.WriteString("\n")
 	}
