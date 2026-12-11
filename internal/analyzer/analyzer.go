@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/entropy"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
@@ -64,6 +66,10 @@ func Analyze(path string, opt Options) (*report.Report, error) {
 		return nil, fmt.Errorf("entropy: %w", err)
 	}
 	rep.Findings = findings(rep)
+	if bi, err := binfmt.Parse(f); err == nil && bi != nil {
+		rep.Binary = bi
+		rep.Findings = append(rep.Findings, binaryFindings(bi)...)
+	}
 
 	strs, total, err := entropy.Strings(sec(f).fresh(), opt.MinString, opt.MaxStrings)
 	if err != nil {
@@ -108,4 +114,27 @@ type sectionReader struct{ f *os.File }
 func (s *sectionReader) fresh() *os.File {
 	_, _ = s.f.Seek(0, 0)
 	return s.f
+}
+
+func binaryFindings(bi *binfmt.Info) []report.Finding {
+	var out []report.Finding
+	for _, n := range bi.Notes {
+		out = append(out, report.Finding{Severity: "medium", Message: n})
+	}
+	have := map[string]bool{}
+	for _, i := range bi.Imports {
+		have[i] = true
+		if k := strings.LastIndexByte(i, ':'); k >= 0 { // PE "dll:func" style
+			have[i[k+1:]] = true
+		}
+	}
+	for _, s := range binfmt.SuspiciousImports {
+		if have[s] {
+			out = append(out, report.Finding{Severity: "info", Message: "uses potentially sensitive API: " + s})
+		}
+	}
+	if bi.Stripped {
+		out = append(out, report.Finding{Severity: "info", Message: "no symbol table (stripped)"})
+	}
+	return out
 }

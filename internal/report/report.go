@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 )
@@ -32,6 +33,7 @@ type Report struct {
 	Hashes            hashing.Digests `json:"hashes"`
 	Type              filetype.Info   `json:"type"`
 	Entropy           float64         `json:"entropy"`
+	Binary            *binfmt.Info    `json:"binary,omitempty"`
 	Findings          []Finding       `json:"findings"`
 	Strings           []string        `json:"strings,omitempty"`
 	StringsTotal      int             `json:"strings_total"`
@@ -56,6 +58,14 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		r.File.Path, r.File.Size, r.File.ModTime, r.Type.Name, r.Type.MIME, r.Type.Kind, r.Entropy)
 	b.WriteString("## Hashes\n\n| Algoritmo | Valor |\n|---|---|\n")
 	fmt.Fprintf(&b, "| MD5 | `%s` |\n| SHA-1 | `%s` |\n| SHA-256 | `%s` |\n\n", r.Hashes.MD5, r.Hashes.SHA1, r.Hashes.SHA256)
+	if bi := r.Binary; bi != nil {
+		fmt.Fprintf(&b, "## Estrutura binária\n\n- Formato: %s %d-bit, %s, %s\n- Entry point: 0x%x\n- Símbolos: %d (stripped: %v)\n- Bibliotecas: %s\n- Imports: %d\n\n", bi.Format, bi.Bits, bi.Arch, bi.Kind, bi.Entry, bi.Symbols, bi.Stripped, strings.Join(bi.Libraries, ", "), len(bi.Imports))
+		b.WriteString("| Seção | Endereço | Tamanho | Flags |\n|---|---|---|---|\n")
+		for _, s := range bi.Sections {
+			fmt.Fprintf(&b, "| `%s` | 0x%x | %d | %s |\n", s.Name, s.Addr, s.Size, s.Flags)
+		}
+		b.WriteString("\n")
+	}
 	b.WriteString("## Achados\n\n")
 	if len(r.Findings) == 0 {
 		b.WriteString("Nenhum achado.\n\n")
