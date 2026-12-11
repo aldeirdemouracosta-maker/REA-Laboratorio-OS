@@ -218,3 +218,20 @@ rea sbom                               # lista de componentes do binário
 ```
 
 Confira a impressão digital da chave pública por um canal separado antes de confiar nela. A chave secreta fica offline; o projeto ainda não publicou uma chave oficial.
+
+## Atualização offline assinada (`rea update`)
+
+Para atualizar regras YARA (e arquivos em `bin/`, `docs/`) sem internet:
+
+```bash
+# No computador do mantenedor (pasta com rules/*.yar):
+rea update make -version 7 -name regras-2026-12 -notes "novas regras" -o regras.reapkg ./pacote
+rea sign minha-chave.sec regras.reapkg          # gera regras.reapkg.sig
+
+# No laboratório (chave pública confiável em /etc/rea/update.pub):
+sudo rea update apply -dry-run regras.reapkg    # só verifica
+sudo rea update apply regras.reapkg             # instala em /var/lib/rea/updates
+rea update status
+```
+
+Garantias: assinatura ed25519 obrigatória (sem chave confiável, nada é instalado); versão tem de ser maior que a instalada (recusa downgrade/replay); hash de cada arquivo conferido; só as pastas `rules/`, `bin/`, `docs/` são aceitas (sem `..`, links ou caminhos absolutos); regras `.yar` são validadas antes de instalar; instalação em área temporária e depois `rename`. Nada do pacote é executado. As regras instaladas entram automaticamente via `REA_RULES_DIR`. Binários em `bin/` ficam em `/var/lib/rea/updates/bin` e não substituem `/usr/local/bin/rea` sozinhos. A ISO não traz chave oficial: coloque a sua em `/etc/rea/update.pub`.

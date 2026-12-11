@@ -4,3 +4,5 @@ export GHIDRA_HOME=/opt/ghidra
 if [ "$(tty 2>/dev/null)" = "/dev/tty1" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(id -u)" != 0 ]; then
   rea-kiosk || true   # sem cage/firefox cai no console
 fi
+# Regras YARA instaladas por atualização offline assinada (rea update apply).
+export REA_RULES_DIR=/var/lib/rea/updates/rules

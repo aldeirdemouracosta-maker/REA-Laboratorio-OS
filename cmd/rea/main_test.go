@@ -208,3 +208,37 @@ func TestSignVerifyCLI(t *testing.T) {
 		t.Fatal(rc, o.String())
 	}
 }
+
+func TestUpdateCLI(t *testing.T) {
+	d := t.TempDir()
+	src := filepath.Join(d, "src", "rules")
+	os.MkdirAll(src, 0o755)
+	os.WriteFile(filepath.Join(src, "n.yar"), []byte(`rule Novo { strings: $a = "QQQ" condition: $a }`), 0o644)
+	k := filepath.Join(d, "k")
+	var o, e bytes.Buffer
+	pkg := filepath.Join(d, "u.reapkg")
+	dest := filepath.Join(d, "dest")
+	steps := [][]string{
+		{"keygen", k},
+		{"update", "make", "-version", "5", "-o", pkg, filepath.Join(d, "src")},
+		{"sign", k + ".sec", pkg},
+		{"update", "apply", "-pubkey", k + ".pub", "-dest", dest, "-dry-run", pkg},
+		{"update", "apply", "-pubkey", k + ".pub", "-dest", dest, pkg},
+	}
+	for _, s := range steps {
+		if rc := run(s, &o, &e); rc != 0 {
+			t.Fatalf("%v: rc=%d %s", s, rc, e.String())
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dest, "rules", "n.yar")); err != nil {
+		t.Fatal(err)
+	}
+	if rc := run([]string{"update", "apply", "-pubkey", k + ".pub", "-dest", dest, pkg}, &o, &e); rc == 0 {
+		t.Fatal("replay must fail")
+	}
+	o.Reset()
+	run([]string{"update", "status", "-dest", dest}, &o, &e)
+	if !strings.Contains(o.String(), ": 5") {
+		t.Fatal(o.String())
+	}
+}

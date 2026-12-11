@@ -34,6 +34,7 @@ Uso:
   rea url [-fetch] [-quarantine dir] [-insecure] [-allow-private] [-format json|text] <url>
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea keygen <prefixo> | sign <chave.sec> <arquivo> | verify <chave.pub> <arquivo> [arquivo.sig]   (ed25519)
+  rea update make -version N [-name n] <pasta> | apply [-pubkey k] [-dest d] [-dry-run] <pacote> [pacote.sig] | status
   rea sbom                    (CycloneDX do binário)
   rea version
 `
@@ -48,6 +49,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "keygen", "sign", "verify", "sbom":
 		return trustCmd(args[0], args[1:], stdout, stderr)
+	case "update":
+		return updateCmd(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, "rea", analyzer.Version)
 		return 0
