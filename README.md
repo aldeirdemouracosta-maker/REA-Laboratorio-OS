@@ -138,3 +138,11 @@ de ELF/PE, ZIP/APK e firmware, strings, exportação `.md`, Ghidra sob
 demanda e o chat REA com ferramentas. A topeira reage ao estado: cavando
 (analisando), alerta (achados) e feliz (concluído).
 Na ISO, o login no tty1 abre tudo em tela cheia (`rea-kiosk`).
+
+## Avisos do sistema (pós-instalação)
+
+A interface mostra um sino "Avisos" e `rea notices` imprime o mesmo no terminal.
+Os avisos são calculados no momento, então somem sozinhos quando o problema é
+resolvido: modelos de IA ausentes (não vão na ISO), servidor de IA sem modelo,
+Ghidra não instalado, sessão sem persistência, rede bloqueada por padrão e
+nenhuma amostra ainda. Cada aviso pode ser dispensado (fica salvo no navegador).

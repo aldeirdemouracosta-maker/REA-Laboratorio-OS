@@ -71,6 +71,8 @@ async function upload(file) {
     if (!r.ok) throw new Error((await r.json()).error);
     const f = await r.json();
     await loadSamples();
+loadNotices(true);
+setInterval(() => loadNotices(false), 60000);
     await select({ path: f.path, name: f.name, size: file.size });
   } catch (e) { mood('alert', 'Falha no envio: ' + e.message); }
 }
@@ -198,6 +200,34 @@ $('chatForm').addEventListener('submit', async (e) => {
   } catch (err) { out.textContent += '\n[erro] ' + err.message; mood('alert', 'O chat falhou.'); sessionId = null; }
 });
 
+// ---------- avisos (notificações do sistema)
+const DISMISS_KEY = 'rea.dismissed';
+const dismissed = () => { try { return new Set(JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]')); } catch (_) { return new Set(); } };
+let allNotices = [];
+function renderNotices(showAll) {
+  const gone = dismissed();
+  const shown = allNotices.filter((n) => showAll || !gone.has(n.id));
+  const bellN = $('bellN');
+  const open = allNotices.filter((n) => !gone.has(n.id)).length;
+  bellN.textContent = String(open);
+  bellN.classList.toggle('zero', open === 0);
+  put($('noticeList'), shown.length ? shown.map((n) => {
+    const x = h('button', { class: 'x', title: 'Dispensar' }, 'Dispensar');
+    x.addEventListener('click', () => { const d = dismissed(); d.add(n.id); localStorage.setItem(DISMISS_KEY, JSON.stringify([...d])); renderNotices(showAll); });
+    return h('div', { class: 'notice ' + n.severity }, x, h('h3', {}, n.title), h('p', {}, n.body),
+      (n.commands || []).map((c) => h('pre', {}, h('code', {}, c))));
+  }) : h('p', { class: 'mut' }, 'Tudo em ordem.'));
+}
+async function loadNotices(announce) {
+  try {
+    allNotices = await (await api('/api/notices')).json();
+    renderNotices(false);
+    const open = allNotices.filter((n) => !dismissed().has(n.id)).length;
+    if (announce && open) { $('noticePanel').hidden = false; $('bell').setAttribute('aria-expanded', 'true'); mood('alert', 'Você tem ' + open + ' aviso(s). Dê uma olhada!'); }
+  } catch (_) { /* avisos são opcionais */ }
+}
+$('bell').addEventListener('click', () => { const p = $('noticePanel'); p.hidden = !p.hidden; $('bell').setAttribute('aria-expanded', String(!p.hidden)); });
+$('restore').addEventListener('click', () => { localStorage.removeItem(DISMISS_KEY); renderNotices(false); });
 // ---------- IA disponível
 (async () => {
   try {
@@ -206,3 +236,5 @@ $('chatForm').addEventListener('submit', async (e) => {
   } catch (_) { $('llmBadge').textContent = 'IA: indisponível'; }
 })();
 loadSamples();
+loadNotices(true);
+setInterval(() => loadNotices(false), 60000);

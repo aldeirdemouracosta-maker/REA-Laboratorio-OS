@@ -27,6 +27,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/analyzer"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/llm"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/notices"
 )
 
 //go:embed web
@@ -121,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	api("/api/upload", s.upload)
 	api("/api/llm", s.llmInfo)
 	api("/api/chat", s.chat)
+	api("/api/notices", s.notices)
 	return s.secure(mux)
 }
 
@@ -409,4 +411,8 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		return err
 	}
 	return nil
+}
+
+func (s *Server) notices(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, 200, notices.Build(notices.Gather(r.Context(), s.Roots)))
 }

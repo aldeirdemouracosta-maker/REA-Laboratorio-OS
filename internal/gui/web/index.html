@@ -37,8 +37,9 @@
     <div id="bubble" class="bubble" role="status">Pronta pra escavar! Escolha uma amostra.</div>
   </div>
   <div class="title"><h1>REA-Laboratório</h1><p>Engenharia reversa portátil · somente leitura</p></div>
-  <div class="badges"><span class="badge ok">somente leitura</span><span id="llmBadge" class="badge">IA: verificando…</span></div>
+  <div class="badges"><button id="bell" class="bell" aria-label="Avisos" aria-expanded="false">Avisos <span id="bellN" class="n">0</span></button><span class="badge ok">somente leitura</span><span id="llmBadge" class="badge">IA: verificando…</span></div>
 </header>
+<div id="noticePanel" class="panel" hidden><h2>Avisos do sistema</h2><div id="noticeList"></div><button id="restore" class="ghost">Mostrar avisos dispensados</button></div>
 <main>
   <aside>
     <div id="drop" class="drop" tabindex="0">Solte um arquivo aqui<br><small>(será copiado, o original não muda)</small><input id="file" type="file" hidden></div>

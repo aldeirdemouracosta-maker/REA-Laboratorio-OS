@@ -15,6 +15,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/ghidra"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/mcp"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/notices"
 )
 
 const usage = `REA Core — Reverse Engineering Laboratory (somente leitura)
@@ -26,6 +27,7 @@ Uso:
   rea llm [detect|models] [-backend ollama|llamacpp|lmstudio] [-url URL]
   rea chat [-backend auto|ollama|llamacpp|lmstudio] [-model M] [-url URL] [-allow-remote] [arquivo]
   rea gui [-root dir]... [-addr 127.0.0.1:0] [-no-open]   (interface gráfica local)
+  rea notices [-root dir]      (avisos do sistema: IA, Ghidra, rede, persistência)
   rea mcp [-root dir]...      (servidor MCP via stdio; -root restringe os caminhos)
   rea version
 `
@@ -82,6 +84,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
+		return 0
+	case "notices":
+		fs := flag.NewFlagSet("notices", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		var roots rootList
+		fs.Var(&roots, "root", "pasta de amostras")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 2
+		}
+		if len(roots) == 0 {
+			roots = rootList{"samples"}
+		}
+		fmt.Fprint(stdout, notices.Format(notices.Build(notices.Gather(context.Background(), roots))))
 		return 0
 	case "gui":
 		return guiCmd(args[1:], stdout, stderr)
