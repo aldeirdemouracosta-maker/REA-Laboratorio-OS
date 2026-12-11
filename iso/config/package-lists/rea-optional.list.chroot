@@ -1,0 +1,13 @@
+# Opcionais: se o pacote não existir na suíte, é removido com aviso e o build continua.
+firmware-linux-free
+bsdextrautils
+binwalk
+apktool
+qemu-utils
+sleuthkit
+openjdk-21-jre-headless
+# Interface gráfica em quiosque (sem eles a ISO sobe só em console)
+cage
+firefox-esr
+fonts-dejavu
+xdg-utils

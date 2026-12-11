@@ -1,6 +1,10 @@
 #!/bin/sh
 # Abre a interface gráfica do REA em tela cheia (cage + Firefox).
 set -eu
+if ! command -v cage >/dev/null || ! command -v firefox-esr >/dev/null; then
+  echo "rea-kiosk: cage/firefox-esr ausentes nesta imagem; use o console (rea analyze, rea chat)." >&2
+  exit 1
+fi
 export REA_SAMPLES_DIR="${REA_SAMPLES_DIR:-/samples}"
 URLF=$(mktemp)
 rea gui -root "$REA_SAMPLES_DIR" -no-open > "$URLF" &

@@ -1,0 +1,26 @@
+# Obrigatórios: se faltar algum, o build falha cedo (iso/check-packages.sh)
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+linux-image-amd64
+locales
+console-setup
+keyboard-configuration
+sudo
+nftables
+iproute2
+file
+binutils
+xxd
+squashfs-tools
+p7zip-full
+unzip
+cpio
+python3
+vim-tiny
+less
+tmux
+curl
+ca-certificates
+jq

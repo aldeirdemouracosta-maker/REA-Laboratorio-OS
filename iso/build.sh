@@ -25,6 +25,9 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$WORK/config/includes.chro
 install -d "$WORK/config/includes.chroot/usr/share/rea"
 cp -a "$ROOT/plugin" "$WORK/config/includes.chroot/usr/share/rea/plugin"
 
+echo ">> conferindo pacotes na suíte $SUITE"
+"$ROOT/iso/check-packages.sh" "$SUITE" "$WORK/config"
+
 cd "$WORK"
 lb config \
   --distribution "$SUITE" --architectures amd64 \

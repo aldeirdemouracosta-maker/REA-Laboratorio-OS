@@ -1,5 +1,5 @@
-FROM golang:1.24-bookworm AS go
-FROM debian:bookworm
+FROM golang:1.24-trixie AS go
+FROM debian:trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
       live-build debootstrap xorriso squashfs-tools git jq ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
