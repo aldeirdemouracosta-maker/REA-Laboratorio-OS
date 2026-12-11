@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/entropy"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
@@ -66,6 +67,10 @@ func Analyze(path string, opt Options) (*report.Report, error) {
 		return nil, fmt.Errorf("entropy: %w", err)
 	}
 	rep.Findings = findings(rep)
+	if ai, err := archive.Parse(f, st.Size()); err == nil && ai != nil {
+		rep.Archive = ai
+		rep.Findings = append(rep.Findings, archiveFindings(ai)...)
+	}
 	if bi, err := binfmt.Parse(f); err == nil && bi != nil {
 		rep.Binary = bi
 		rep.Findings = append(rep.Findings, binaryFindings(bi)...)
@@ -135,6 +140,31 @@ func binaryFindings(bi *binfmt.Info) []report.Finding {
 	}
 	if bi.Stripped {
 		out = append(out, report.Finding{Severity: "info", Message: "no symbol table (stripped)"})
+	}
+	return out
+}
+
+func archiveFindings(ai *archive.Info) []report.Finding {
+	var out []report.Finding
+	for _, w := range ai.Warnings {
+		out = append(out, report.Finding{Severity: "medium", Message: w})
+	}
+	if a := ai.APK; a != nil {
+		if len(a.Signatures) == 0 {
+			out = append(out, report.Finding{Severity: "medium", Message: "APK has no v1 signature file in META-INF (may use v2+ scheme or be unsigned)"})
+		}
+		if !a.HasManifest {
+			out = append(out, report.Finding{Severity: "medium", Message: "APK without AndroidManifest.xml"})
+		}
+		for _, p := range a.Permissions {
+			switch p {
+			case "android.permission.READ_SMS", "android.permission.SEND_SMS", "android.permission.RECORD_AUDIO",
+				"android.permission.BIND_DEVICE_ADMIN", "android.permission.SYSTEM_ALERT_WINDOW",
+				"android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.READ_CONTACTS",
+				"android.permission.BIND_ACCESSIBILITY_SERVICE":
+				out = append(out, report.Finding{Severity: "info", Message: "sensitive permission: " + p})
+			}
+		}
 	}
 	return out
 }

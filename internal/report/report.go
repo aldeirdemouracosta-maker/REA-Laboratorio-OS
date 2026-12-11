@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
@@ -34,6 +35,7 @@ type Report struct {
 	Type              filetype.Info   `json:"type"`
 	Entropy           float64         `json:"entropy"`
 	Binary            *binfmt.Info    `json:"binary,omitempty"`
+	Archive           *archive.Info   `json:"archive,omitempty"`
 	Findings          []Finding       `json:"findings"`
 	Strings           []string        `json:"strings,omitempty"`
 	StringsTotal      int             `json:"strings_total"`
@@ -63,6 +65,20 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		b.WriteString("| Seção | Endereço | Tamanho | Flags |\n|---|---|---|---|\n")
 		for _, s := range bi.Sections {
 			fmt.Fprintf(&b, "| `%s` | 0x%x | %d | %s |\n", s.Name, s.Addr, s.Size, s.Flags)
+		}
+		b.WriteString("\n")
+	}
+	if ar := r.Archive; ar != nil {
+		fmt.Fprintf(&b, "## Contêiner ZIP (%s)\n\n- Entradas: %d\n- Tamanho descompactado: %d bytes (compactado: %d)\n", ar.Flavor, ar.EntryCount, ar.TotalSize, ar.TotalCompressed)
+		if a := ar.APK; a != nil {
+			fmt.Fprintf(&b, "- Pacote: %s\n- DEX: %s\n- ABIs nativas: %s (%d libs)\n- Assinaturas: %s\n- Permissões (%d):\n", a.Package, strings.Join(a.DexFiles, ", "), strings.Join(a.NativeABIs, ", "), a.NativeLibs, strings.Join(a.Signatures, ", "), len(a.Permissions))
+			for _, p := range a.Permissions {
+				fmt.Fprintf(&b, "  - `%s`\n", p)
+			}
+		}
+		b.WriteString("\n| Entrada | Tamanho | Método | SHA-256 |\n|---|---|---|---|\n")
+		for _, e := range ar.Entries {
+			fmt.Fprintf(&b, "| `%s` | %d | %s | `%s` |\n", e.Name, e.Size, e.Method, e.SHA256)
 		}
 		b.WriteString("\n")
 	}
