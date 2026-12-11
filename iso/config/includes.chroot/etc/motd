@@ -1,0 +1,7 @@
+
+  REA-Laboratório OS — engenharia reversa portátil (somente leitura)
+  ------------------------------------------------------------------
+  rea analyze /samples/arquivo     triagem        rea chat arquivo   assistente local
+  rea-net status|on|off            rede (bloqueada por padrão)
+  Discos internos montados somente leitura. Copie amostras para /samples.
+

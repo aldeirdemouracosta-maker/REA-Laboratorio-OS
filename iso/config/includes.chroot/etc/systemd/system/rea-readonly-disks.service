@@ -1,0 +1,12 @@
+[Unit]
+Description=REA: discos internos somente leitura
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rea-readonly-disks
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

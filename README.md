@@ -95,3 +95,30 @@ enviados ao modelo como dado não confiável.
 `/rea-lab:report`). O marketplace está em `.claude-plugin/` e o MCP em
 `.mcp.json`. Instale o binário no PATH (`go install ./cmd/rea`) e use
 `/plugin marketplace add .` seguido de `/plugin install rea-lab@rea-laboratorio`.
+
+## ISO Live USB
+
+Base Debian 13 (trixie), amd64, híbrida BIOS+UEFI, gerada com `live-build`.
+
+```bash
+make iso-docker          # em qualquer Linux com Docker (usa --privileged)
+# ou, em Debian/Ubuntu como root:
+sudo iso/build.sh
+make rea && make verify ISO=out/rea-laboratorio-os-<versao>-amd64.iso
+sudo dd if=out/*.iso of=/dev/sdX bs=4M status=progress conv=fsync   # confira o /dev/sdX!
+```
+
+O que a imagem traz: `rea` estático em `/usr/local/bin`, binwalk, apktool,
+7z, squashfs-tools, JRE 21, o plugin em `/usr/share/rea/plugin`, pastas
+`/samples` e `/reports`.
+
+Padrões de segurança do laboratório:
+- **sem rede**: nftables bloqueia toda saída; `rea-net on|off|status` controla;
+- **discos internos somente leitura** no kernel (`rea-readonly-disks`), exceto a mídia live;
+- boot sem persistência: nada é gravado no pendrive.
+
+Ghidra é opcional e só entra com hash conferido:
+`REA_GHIDRA_URL=... REA_GHIDRA_SHA256=... make iso-docker` (sem o hash o build falha).
+Modelos locais (Ollama/llama.cpp/LM Studio) não vão na ISO; ficam a cargo do usuário.
+`iso/verify.sh` usa o próprio REA Core para checar a ISO (SHA-256, El Torito BIOS+UEFI, híbrida).
+`iso/test-qemu.sh` faz um teste de boot no QEMU.

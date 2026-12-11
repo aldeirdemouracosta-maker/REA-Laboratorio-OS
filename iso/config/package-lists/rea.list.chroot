@@ -1,0 +1,36 @@
+# Sistema base live
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+linux-image-amd64
+firmware-linux-free
+locales
+console-setup
+keyboard-configuration
+sudo
+# Rede (desligada por padrão; ver rea-net)
+nftables
+iproute2
+# Ferramentas de engenharia reversa
+file
+binutils
+xxd
+bsdextrautils
+binwalk
+squashfs-tools
+p7zip-full
+unzip
+cpio
+apktool
+qemu-utils
+sleuthkit
+python3
+openjdk-21-jre-headless
+# Uso geral no laboratório
+vim-tiny
+less
+tmux
+curl
+ca-certificates
+jq

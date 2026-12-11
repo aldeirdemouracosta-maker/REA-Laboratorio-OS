@@ -1,0 +1,21 @@
+#!/bin/sh
+# Marca todos os discos internos como somente leitura no kernel, exceto a
+# mídia live. Evita alterar discos de amostra ou do computador hospedeiro.
+# DRY_RUN=1 só imprime o que faria.
+set -eu
+medium_src=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null || true)
+medium_disk=""
+if [ -n "$medium_src" ]; then
+  medium_disk=$(lsblk -no PKNAME "$medium_src" 2>/dev/null | head -n1 || true)
+  [ -n "$medium_disk" ] || medium_disk=$(basename "$medium_src")
+fi
+for p in ${SYS_BLOCK:-/sys/block}/*; do
+  n=$(basename "$p")
+  case "$n" in loop*|ram*|zram*|sr*|fd*|nbd*) continue;; esac
+  [ "$n" = "$medium_disk" ] && continue
+  if [ "${DRY_RUN:-0}" = 1 ]; then
+    echo "blockdev --setro /dev/$n"
+  else
+    blockdev --setro "/dev/$n" && echo "rea: /dev/$n somente leitura"
+  fi
+done

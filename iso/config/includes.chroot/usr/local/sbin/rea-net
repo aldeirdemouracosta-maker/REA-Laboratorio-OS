@@ -1,0 +1,10 @@
+#!/bin/sh
+# Controla a saída de rede do laboratório. Padrão: bloqueada (só loopback).
+#   rea-net status | on | off
+set -eu
+case "${1:-status}" in
+  on)  nft flush ruleset; echo "rea-net: saída LIBERADA (cuidado com amostras ativas)";;
+  off) nft -f /etc/nftables.conf; echo "rea-net: saída bloqueada";;
+  status) if nft list ruleset 2>/dev/null | grep -q 'policy drop'; then echo "bloqueada"; else echo "liberada"; fi;;
+  *) echo "uso: rea-net status|on|off" >&2; exit 2;;
+esac

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+install -d -m 1777 /samples
+install -d -m 0755 /reports
+systemctl enable rea-readonly-disks.service nftables.service
+sed -i 's/^# *pt_BR.UTF-8/pt_BR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+chmod 0755 /usr/local/sbin/rea-readonly-disks /usr/local/sbin/rea-net
