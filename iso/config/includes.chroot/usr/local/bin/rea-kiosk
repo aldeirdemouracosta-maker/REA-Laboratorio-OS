@@ -1,0 +1,10 @@
+#!/bin/sh
+# Abre a interface gráfica do REA em tela cheia (cage + Firefox).
+set -eu
+export REA_SAMPLES_DIR="${REA_SAMPLES_DIR:-/samples}"
+URLF=$(mktemp)
+rea gui -root "$REA_SAMPLES_DIR" -no-open > "$URLF" &
+GUI=$!
+trap 'kill $GUI 2>/dev/null || true' EXIT
+for _ in $(seq 1 50); do [ -s "$URLF" ] && break; sleep 0.1; done
+exec cage -s -- firefox-esr --kiosk --private-window "$(head -n1 "$URLF")"
