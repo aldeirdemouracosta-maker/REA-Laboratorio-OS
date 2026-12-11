@@ -12,6 +12,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/entropy"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/firmware"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/report"
 )
@@ -67,6 +68,14 @@ func Analyze(path string, opt Options) (*report.Report, error) {
 		return nil, fmt.Errorf("entropy: %w", err)
 	}
 	rep.Findings = findings(rep)
+	if k := rep.Type.Kind; k == "firmware" || k == "unknown" {
+		fi, err := firmware.Analyze(f, st.Size())
+		if err != nil {
+			return nil, fmt.Errorf("firmware: %w", err)
+		}
+		rep.Firmware = fi
+		rep.Findings = append(rep.Findings, firmwareFindings(fi)...)
+	}
 	if ai, err := archive.Parse(f, st.Size()); err == nil && ai != nil {
 		rep.Archive = ai
 		rep.Findings = append(rep.Findings, archiveFindings(ai)...)
@@ -165,6 +174,44 @@ func archiveFindings(ai *archive.Info) []report.Finding {
 				out = append(out, report.Finding{Severity: "info", Message: "sensitive permission: " + p})
 			}
 		}
+	}
+	return out
+}
+
+func firmwareFindings(fi *firmware.Info) []report.Finding {
+	var out []report.Finding
+	add := func(sev, m string) { out = append(out, report.Finding{Severity: sev, Message: m}) }
+	if iso := fi.ISO; iso != nil {
+		var bios, uefi bool
+		for _, e := range iso.Boot {
+			bios = bios || e.Platform == "x86 BIOS"
+			uefi = uefi || e.Platform == "UEFI"
+		}
+		switch {
+		case bios && uefi:
+			add("info", "ISO boots on BIOS and UEFI (El Torito)")
+		case bios:
+			add("info", "ISO boots on BIOS only")
+		case uefi:
+			add("info", "ISO boots on UEFI only")
+		default:
+			add("info", "ISO has no El Torito boot entry (data disc)")
+		}
+		if len(fi.Partitions) > 0 {
+			add("info", "ISO also carries a partition table (hybrid, can be written to USB)")
+		}
+	}
+	counts := map[string]int{}
+	for _, h := range fi.Hits {
+		counts[h.Name]++
+	}
+	for _, n := range []string{"SquashFS (LE)", "SquashFS (BE)", "cramfs", "UBI", "UEFI firmware volume", "Intel Flash Descriptor", "Android boot image", "U-Boot uImage", "Device Tree Blob/FIT"} {
+		if c := counts[n]; c > 0 {
+			add("info", fmt.Sprintf("embedded %s (%d occurrence(s))", n, c))
+		}
+	}
+	if len(fi.HighEntropy) > 0 {
+		add("medium", fmt.Sprintf("%d high-entropy region(s): compressed or encrypted payload", len(fi.HighEntropy)))
 	}
 	return out
 }

@@ -4,6 +4,7 @@ package filetype
 import (
 	"bytes"
 	"io"
+	"unicode/utf8"
 )
 
 // Info describes a detected file type.
@@ -101,5 +102,13 @@ func looksLikeText(r io.ReaderAt, size int64) bool {
 			return false
 		}
 	}
-	return true
+	// Flash dumps are full of 0xff; real text must also be valid UTF-8
+	// (a multibyte rune cut at the end of the sample is tolerated).
+	for i := 0; i < 3 && len(buf) > 0; i++ {
+		if utf8.Valid(buf) {
+			return true
+		}
+		buf = buf[:len(buf)-1]
+	}
+	return false
 }

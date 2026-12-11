@@ -10,6 +10,7 @@ import (
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/archive"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/binfmt"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/filetype"
+	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/firmware"
 	"github.com/aldeirdemouracosta-maker/rea-laboratorio-os/internal/hashing"
 )
 
@@ -36,6 +37,7 @@ type Report struct {
 	Entropy           float64         `json:"entropy"`
 	Binary            *binfmt.Info    `json:"binary,omitempty"`
 	Archive           *archive.Info   `json:"archive,omitempty"`
+	Firmware          *firmware.Info  `json:"firmware,omitempty"`
 	Findings          []Finding       `json:"findings"`
 	Strings           []string        `json:"strings,omitempty"`
 	StringsTotal      int             `json:"strings_total"`
@@ -79,6 +81,29 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		b.WriteString("\n| Entrada | Tamanho | Método | SHA-256 |\n|---|---|---|---|\n")
 		for _, e := range ar.Entries {
 			fmt.Fprintf(&b, "| `%s` | %d | %s | `%s` |\n", e.Name, e.Size, e.Method, e.SHA256)
+		}
+		b.WriteString("\n")
+	}
+	if fw := r.Firmware; fw != nil {
+		b.WriteString("## Firmware / imagem de disco\n\n")
+		if iso := fw.ISO; iso != nil {
+			fmt.Fprintf(&b, "- ISO 9660: volume `%s`, sistema `%s`, criada em %s, aplicação `%s`\n- Tamanho declarado: %d bytes (Joliet: %v)\n", iso.VolumeID, iso.SystemID, iso.Created, iso.Application, iso.DeclaredLen, iso.Joliet)
+			for _, e := range iso.Boot {
+				fmt.Fprintf(&b, "- El Torito: %s, bootável=%v, mídia=%s, RBA=%d\n", e.Platform, e.Bootable, e.Media, e.LoadRBA)
+			}
+		}
+		for _, p := range fw.Partitions {
+			fmt.Fprintf(&b, "- Partição %s #%d tipo %s `%s` LBA %d, %d setores\n", p.Scheme, p.Index, p.Type, p.Name, p.StartLBA, p.Sectors)
+		}
+		if len(fw.HighEntropy) > 0 {
+			b.WriteString("\nRegiões de alta entropia:\n\n")
+			for _, g := range fw.HighEntropy {
+				fmt.Fprintf(&b, "- 0x%x–0x%x (%.2f bits/byte)\n", g.Start, g.End, g.Entropy)
+			}
+		}
+		b.WriteString("\n| Offset | Assinatura |\n|---|---|\n")
+		for _, h := range fw.Hits {
+			fmt.Fprintf(&b, "| 0x%x | %s |\n", h.Offset, h.Name)
 		}
 		b.WriteString("\n")
 	}
