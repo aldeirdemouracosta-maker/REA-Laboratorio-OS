@@ -1,0 +1,39 @@
+#!/bin/bash
+# rea-persist: cria (opcional) a partição de persistência no espaço livre do
+# PRÓPRIO pendrive em que o laboratório foi iniciado. Nunca toca em discos
+# internos nem nos discos analisados. Uso: sudo rea-persist [--yes]
+# Depois reinicie escolhendo a entrada "Persistência" ou com o parâmetro
+# de boot `persistence`. Para criptografar, use --encrypt (LUKS, pede senha).
+set -euo pipefail
+YES=0; ENC=0
+for a in "$@"; do case $a in --yes) YES=1;; --encrypt) ENC=1;; -h|--help) sed -n 2,7p "$0"; exit 0;; *) echo "opção desconhecida: $a" >&2; exit 2;; esac; done
+[ "$(id -u)" = 0 ] || { echo "rode com sudo" >&2; exit 1; }
+for c in lsblk parted mkfs.ext4 findmnt blkid; do command -v $c >/dev/null || { echo "falta: $c" >&2; exit 1; }; done
+[ "$ENC" = 0 ] || command -v cryptsetup >/dev/null || { echo "falta: cryptsetup" >&2; exit 1; }
+
+SRC=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null || true)
+[ -n "$SRC" ] || { echo "não achei a mídia live (/run/live/medium). Está em modo live?" >&2; exit 1; }
+DISK="/dev/$(lsblk -no PKNAME "$SRC" | head -n1)"
+[ -b "$DISK" ] || { echo "não consegui determinar o disco da mídia" >&2; exit 1; }
+[ "$(lsblk -dno RM "$DISK")" = 1 ] || [ "$(lsblk -dno TRAN "$DISK")" = usb ] || { echo "recusado: $DISK não parece removível/USB" >&2; exit 1; }
+if lsblk -no LABEL "$DISK" | grep -qx persistence; then echo "já existe uma partição 'persistence' em $DISK"; exit 0; fi
+
+echo "Mídia live: $DISK"; parted -s "$DISK" unit MiB print free | tail -n 8
+read -r START END < <(parted -sm "$DISK" unit MiB print free | awk -F: '$5=="free"{s=$2;e=$3} END{gsub("MiB","",s);gsub("MiB","",e);print s,e}')
+[ -n "${START:-}" ] && awk "BEGIN{exit !(${END}-${START} >= 256)}" || { echo "sem espaço livre suficiente (>=256 MiB) após a ISO" >&2; exit 1; }
+echo "Será criada UMA partição nova em $DISK (${START}–${END} MiB). Nada existente é apagado."
+if [ "$YES" != 1 ]; then read -rp "Digite SIM para continuar: " r; [ "$r" = SIM ] || { echo cancelado; exit 1; }; fi
+
+before=$(lsblk -lnpo NAME "$DISK" | sort)
+parted -s "$DISK" mkpart persistence ext4 "${START}MiB" 100%
+partprobe "$DISK"; sleep 2
+NEW=$(comm -13 <(echo "$before") <(lsblk -lnpo NAME "$DISK" | sort) | head -n1)
+[ -b "$NEW" ] || { echo "partição nova não encontrada" >&2; exit 1; }
+DEV=$NEW
+if [ "$ENC" = 1 ]; then cryptsetup luksFormat "$NEW"; cryptsetup open "$NEW" rea-persist; DEV=/dev/mapper/rea-persist; fi
+mkfs.ext4 -q -L persistence "$DEV"
+M=$(mktemp -d); mount "$DEV" "$M"
+# Só o diretório de trabalho do usuário persiste; sistema e amostras analisadas não.
+echo "/home/user union" > "$M/persistence.conf"
+umount "$M"; rmdir "$M"; [ "$ENC" = 0 ] || cryptsetup close rea-persist
+echo "Pronto. Reinicie com o parâmetro de boot 'persistence' (tecla Tab/e no menu)."

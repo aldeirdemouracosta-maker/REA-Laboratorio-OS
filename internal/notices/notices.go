@@ -91,7 +91,7 @@ func Build(st State) []Notice {
 	}
 	if st.OnLive && !st.HasPersistence {
 		add(Notice{ID: "no-persistence", Severity: "warn", Title: "Nada é salvo ao desligar",
-			Body: "Esta sessão não tem persistência: relatórios e amostras enviadas somem ao reiniciar. Exporte os relatórios (.md) para outro dispositivo antes de desligar."})
+			Body: "Esta sessão não tem persistência: relatórios e amostras enviadas somem ao reiniciar. Exporte os relatórios para outro dispositivo antes de desligar, ou crie persistência opcional no pendrive com: sudo rea-persist (depois reinicie com o parâmetro de boot persistence)."})
 	}
 	if st.HasReaNet {
 		add(Notice{ID: "net-blocked", Severity: "info", Title: "Rede bloqueada por padrão",

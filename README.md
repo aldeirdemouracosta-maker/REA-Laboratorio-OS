@@ -191,3 +191,14 @@ Desempacota ZIP, tar/tar.gz (nativo, Go) e SquashFS (via `unsquashfs`, dentro de
 - Ferramenta MCP `rea_extract` (exige confirmação no chat/agente).
 
 Limitações: UBI/JFFS2/CramFS ainda não são extraídos. SquashFS real depende de `squashfs-tools` e foi testado só com runner simulado.
+
+## Persistência opcional
+
+Por padrão nada é gravado: relatórios e amostras somem ao desligar. Para guardar o diretório de trabalho (`/home/user`):
+
+```bash
+sudo rea-persist            # cria UMA partição "persistence" no espaço livre do pendrive
+sudo rea-persist --encrypt  # idem, com LUKS (pede senha)
+```
+
+O script só age no disco da própria mídia live (removível/USB), exige confirmação (`SIM`), não apaga nada existente e nunca mexe em discos internos ou analisados. Reinicie com o parâmetro de boot `persistence`. Requer espaço livre (>= 256 MiB) depois da ISO; grave a ISO com `dd` e deixe o resto do pendrive vazio. Não testado em hardware real.

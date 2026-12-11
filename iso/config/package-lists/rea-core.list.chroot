@@ -24,3 +24,5 @@ tmux
 curl
 ca-certificates
 jq
+parted
+e2fsprogs
