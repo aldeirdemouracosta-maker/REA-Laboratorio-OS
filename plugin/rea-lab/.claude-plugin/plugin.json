@@ -1,0 +1,8 @@
+{
+  "name": "rea-lab",
+  "version": "0.1.0",
+  "description": "REA-Laboratório OS: triagem e engenharia reversa somente leitura (REA Core, Ghidra, MCP) com agentes, skills e comandos.",
+  "author": { "name": "REA-Laboratorio-OS" },
+  "repository": "https://github.com/aldeirdemouracosta-maker/REA-Laboratorio-OS",
+  "keywords": ["reverse-engineering", "firmware", "apk", "ghidra", "mcp"]
+}

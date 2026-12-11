@@ -1,0 +1,11 @@
+{
+  "name": "rea-laboratorio",
+  "owner": { "name": "REA-Laboratorio-OS" },
+  "plugins": [
+    {
+      "name": "rea-lab",
+      "source": "./plugin/rea-lab",
+      "description": "Agentes, skills, comandos e servidor MCP do REA Core para engenharia reversa somente leitura."
+    }
+  ]
+}

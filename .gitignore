@@ -64,3 +64,7 @@ ewb_type2_decode.py
 credentials.json
 auth.json
 
+
+# Amostras e relatórios locais
+samples/
+reports/
